@@ -408,7 +408,7 @@ export default function Dashboard() {
   const [hideValues,  setHide]        = useState(false);
   HIDE_VALUES = hideValues;
   useEffect(() => { try { setHide(localStorage.getItem("fc_hide")==="1"); } catch(_) {} }, []);
-  const toggleHide = () => setHide(h => { const n = !h; try { localStorage.setItem("fc_hide", n?"1":"0"); } catch(_) {} return n; });
+  const toggleHideValues = () => setHide(h => { const n = !h; try { localStorage.setItem("fc_hide", n?"1":"0"); } catch(_) {} return n; });
   const [showTour,    setShowTour]    = useState(false);
   const [tourSeen,    setTourSeen]    = useState(null); // null = ainda não sabemos (conta)
   const now = new Date();
@@ -561,7 +561,7 @@ export default function Dashboard() {
     fixA, fixB, varA, varB, cardA, cardB,
     totA, totB, pctA, pctB, ticket, catData,
     mb, monthBreakdown,
-    hide:hideValues, toggleHide,
+    hide:hideValues, toggleHide:toggleHideValues,
     setTab,
     mode: household?.mode || "split",
   };
@@ -594,19 +594,26 @@ export default function Dashboard() {
       <div style={{ background:C.header, color:"#fff", padding:"14px 16px" }}>
         <div style={{ maxWidth:960, margin:"0 auto", display:"flex", justifyContent:"space-between", alignItems:"center", gap:10 }}>
           {/* Hamburger + logo */}
-          <div style={{ display:"flex", alignItems:"center", gap:12 }}>
+          <div style={{ display:"flex", alignItems:"center", gap:8, minWidth:0 }}>
             <button onClick={()=>setDrawerOpen(true)} style={{ background:"rgba(255,255,255,.15)", border:"none", borderRadius:10, width:40, height:40, color:"#fff", cursor:"pointer", display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:5, flexShrink:0 }}>
-              {[0,1,2].map(i=><div key={i} style={{ width:18, height:2, background:C.card, borderRadius:2 }}/>)}
+              {[0,1,2].map(i=><div key={i} style={{ width:18, height:2, background:"#fff", borderRadius:2 }}/>)}
             </button>
-            <div>
-              <div style={{ fontWeight:900, fontSize:16, lineHeight:1.2 }}>{household?.name || "Finanças da Casa"}</div>
-              <div style={{ opacity:.6, fontSize:11 }}>{memberA} & {memberB}</div>
+            <button onClick={toggleHideValues} aria-label={hideValues?"Mostrar valores":"Ocultar valores"} style={{ background:"rgba(255,255,255,.15)", border:"none", borderRadius:10, width:40, height:40, color:"#fff", cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                {hideValues
+                  ? <><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></>
+                  : <><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></>}
+              </svg>
+            </button>
+            <div style={{ minWidth:0 }}>
+              <div style={{ fontWeight:900, fontSize:16, lineHeight:1.2, whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis" }}>{household?.name || "Finanças da Casa"}</div>
+              <div style={{ opacity:.6, fontSize:11, whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis" }}>{memberA} & {memberB}</div>
             </div>
           </div>
           {/* Navegador de mês */}
           <div style={{ display:"flex", alignItems:"center", gap:6, background:"rgba(255,255,255,.13)", borderRadius:12, padding:"7px 12px" }}>
             <button onClick={()=>navMonth(-1)} style={{ background:"none", border:"none", color:"#fff", fontSize:20, cursor:"pointer", lineHeight:1, padding:0 }}>‹</button>
-            <span style={{ fontWeight:700, fontSize:13, minWidth:110, textAlign:"center" }}>{MONTHS_FULL[month]} {year}</span>
+            <span style={{ fontWeight:700, fontSize:13, minWidth:96, textAlign:"center", whiteSpace:"nowrap" }}>{MONTHS_FULL[month]} {year}</span>
             <button onClick={()=>navMonth( 1)} style={{ background:"none", border:"none", color:"#fff", fontSize:20, cursor:"pointer", lineHeight:1, padding:0 }}>›</button>
           </div>
         </div>
