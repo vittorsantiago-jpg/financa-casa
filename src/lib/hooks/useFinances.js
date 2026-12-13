@@ -131,18 +131,22 @@ export function useHousehold(householdId) {
   const [members,   setMembers]   = useState([]);
   const [loading,   setLoad]      = useState(true);
 
+  // Recarrega casa + membros sem recarregar a página inteira
+  const refresh = async () => {
+    if (!householdId) return;
+    const [{ data: hh }, { data: mem }] = await Promise.all([
+      supabase.from("households").select("*").eq("id", householdId).single(),
+      supabase.from("household_members").select("*").eq("household_id", householdId).order("created_at"),
+    ]);
+    setHousehold(hh); setMembers(mem || []); setLoad(false);
+  };
+
   useEffect(() => {
     if (!householdId) return;
-    (async () => {
-      const [{ data: hh }, { data: mem }] = await Promise.all([
-        supabase.from("households").select("*").eq("id", householdId).single(),
-        supabase.from("household_members").select("*").eq("household_id", householdId).order("created_at"),
-      ]);
-      setHousehold(hh); setMembers(mem || []); setLoad(false);
-    })();
+    refresh();
   }, [householdId]);
 
-  return { household, members, loading };
+  return { household, members, loading, refresh };
 }
 
 /**

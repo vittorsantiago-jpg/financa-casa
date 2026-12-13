@@ -313,6 +313,7 @@ export default function Dashboard() {
   const [tab,         setTab]         = useState("dashboard");
   const [drawerOpen,  setDrawerOpen]  = useState(false);
   const [showTour,    setShowTour]    = useState(false);
+  const [tourSeen,    setTourSeen]    = useState(null); // null = ainda não sabemos (conta)
   const now = new Date();
   const [month, setMonth] = useState(now.getMonth());
   const [year,  setYear]  = useState(now.getFullYear());
@@ -323,19 +324,29 @@ export default function Dashboard() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { router.push("/auth"); return; }
       setUserId(user.id);
+      setTourSeen(!!user.user_metadata?.tour_done);
       const { data: m } = await supabase.from("household_members").select("household_id").eq("user_id", user.id).single();
       if (!m) { router.push("/setup"); return; }
       setHouseholdId(m.household_id);
     })();
   }, []);
 
-  // Auto-exibir tour na primeira visita
-  useEffect(() => {
-    if (!userId) return;
-    setShowTour(true); // TEMP: exibe para todos — remover após validação
-  }, [userId]);
+  // Marca o tour como visto no navegador E na conta (vale em qualquer aparelho)
+  const markTourSeen = () => {
+    try { localStorage.setItem("tour_done", "1"); } catch(_){}
+    supabase.auth.updateUser({ data: { tour_done: true } }).catch(() => {});
+  };
 
-  const { household, members } = useHousehold(householdId);
+  // Auto-exibir tour só na primeira visita. Já marca como visto ao abrir,
+  // assim fechar o app no meio do tour não faz ele voltar sempre.
+  useEffect(() => {
+    if (!userId || tourSeen === null) return;
+    let local = false;
+    try { local = !!localStorage.getItem("tour_done"); } catch(_){}
+    if (!local && !tourSeen) { setShowTour(true); markTourSeen(); }
+  }, [userId, tourSeen]);
+
+  const { household, members, refresh: refreshHousehold } = useHousehold(householdId);
 
   // Coloca o usuário logado sempre como "memberA" (exibido primeiro)
   const me      = members.find(m => m.user_id === userId);
@@ -451,7 +462,7 @@ export default function Dashboard() {
           setTab={setTab}
           onClose={() => {
             setShowTour(false);
-            try { localStorage.setItem("tour_done","1"); } catch(_){}
+            markTourSeen();
           }}
         />
       )}
@@ -488,7 +499,7 @@ export default function Dashboard() {
         {tab==="cartoes"      && <CartoesTab {...shared} />}
         {tab==="metas"        && <MetasTab   {...shared} />}
         {tab==="dividas"      && <DiviTab    {...shared} />}
-        {tab==="config"       && <ConfigTab  {...shared} household={household} members={members} supabase={supabase} />}
+        {tab==="config"       && <ConfigTab  {...shared} household={household} members={members} supabase={supabase} onHouseholdChange={refreshHousehold} />}
       </div>
 
     </div>
@@ -2191,7 +2202,7 @@ function DiviTab({ debtHook, memberA, memberB }) {
 }
 
 // ─── CONFIGURAÇÕES DA CASA ────────────────────────────────────────────────────
-function ConfigTab({ household, members, supabase, householdId }) {
+function ConfigTab({ household, members, supabase, householdId, onHouseholdChange }) {
   const [copied,      setCopied]   = useState(false);
   const [inviteEmail, setInvEmail] = useState("");
   const [sending,     setSending]  = useState(false);
@@ -2225,7 +2236,7 @@ function ConfigTab({ household, members, supabase, householdId }) {
       setMyName(newName.trim());
       setEditingName(false);
       setNameSaved(true);
-      setTimeout(() => window.location.reload(), 1500);
+      setTimeout(() => onHouseholdChange?.(), 1500);
     }
     setSavingName(false);
   };
@@ -2237,7 +2248,7 @@ function ConfigTab({ household, members, supabase, householdId }) {
     async () => {
       const newCode = Math.random().toString(36).slice(2,10).toUpperCase();
       await supabase.from("households").update({ invite_code: newCode }).eq("id", householdId);
-      window.location.reload();
+      await onHouseholdChange?.();
     },
     "O código atual será invalidado imediatamente."
   );
@@ -2317,7 +2328,7 @@ function ConfigTab({ household, members, supabase, householdId }) {
           <div style={{ fontSize:13, fontWeight:700, color:C.text, marginBottom:8 }}>Modo de divisão</div>
           <div style={{ display:"flex", background:"#f1f5f9", borderRadius:12, padding:4, marginBottom:8 }}>
             {[["split","Split Individual","Despesas divididas entre membros"],["joint","Modo Conjunto","Casa como unidade financeira única"]].map(([m,l,desc])=>(
-              <button key={m} onClick={async()=>{ await supabase.from("households").update({mode:m}).eq("id",householdId); window.location.reload(); }} style={{
+              <button key={m} onClick={async()=>{ if (household?.mode===m) return; const { error } = await supabase.from("households").update({mode:m}).eq("id",householdId); if (!error) await onHouseholdChange?.(); }} style={{
                 flex:1, padding:"10px 8px", border:"none", borderRadius:9, fontSize:12, fontWeight:household?.mode===m?800:500,
                 cursor:"pointer", fontFamily:"inherit", textAlign:"center",
                 background:household?.mode===m?C.card:"transparent",
