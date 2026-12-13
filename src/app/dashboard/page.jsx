@@ -45,11 +45,17 @@ const PAY_METHODS = [
 // GOAL_ICONS removed — icon picker replaced with fixed SVG
 
 // ─── Design ───────────────────────────────────────────────────────────────────
+// Cores vêm de variáveis CSS (definidas em layout.jsx): trocam sozinhas entre Claro e Escuro
 const C = {
-  bg:"#f0f4ff", header:"#312e81", primary:"#4f46e5", pLight:"#eef2ff",
-  success:"#059669", sLight:"#d1fae5", warn:"#d97706",
-  danger:"#dc2626", dLight:"#fee2e2",
-  card:"#ffffff", border:"#e2e8f0", muted:"#94a3b8", sub:"#64748b", text:"#1e1b4b",
+  bg:"var(--c-bg)", header:"var(--c-header)", primary:"var(--c-primary)", pLight:"var(--c-plight)",
+  success:"var(--c-success)", sLight:"var(--c-slight)", warn:"var(--c-warn)",
+  danger:"var(--c-danger)", dLight:"var(--c-dlight)",
+  card:"var(--c-card)", border:"var(--c-border)", muted:"var(--c-muted)", sub:"var(--c-sub)", text:"var(--c-text)",
+  soft:"var(--c-soft)", sSoft:"var(--c-ssoft)", sBorder:"var(--c-sborder)",
+  wSoft:"var(--c-wsoft)", wBorder:"var(--c-wborder)", wText:"var(--c-wtext)",
+  dSoft:"var(--c-dsoft)", dBorder:"var(--c-dborder)", dText:"var(--c-dtext)",
+  iLight:"var(--c-ilight)", iText:"var(--c-itext)", pBorder:"var(--c-pborder)", pText:"var(--c-ptext)",
+  input:"var(--c-input)", panel:"var(--c-panel)", onPrimary:"var(--c-onprimary)", grad2:"var(--c-grad2)",
 };
 
 // ─── Nav Icons (Feather-style SVG) ────────────────────────────────────────────
@@ -149,7 +155,7 @@ function STitle({ children, action }) {
     </div>
   );
 }
-const inpSt = { border:`1.5px solid ${C.border}`, borderRadius:10, padding:"10px 13px", fontSize:14, outline:"none", color:C.text, background:"#fff", fontFamily:"inherit", width:"100%", boxSizing:"border-box" };
+const inpSt = { border:`1.5px solid ${C.border}`, borderRadius:10, padding:"10px 13px", fontSize:14, outline:"none", color:C.text, background:C.input, fontFamily:"inherit", width:"100%", boxSizing:"border-box" };
 function Input(p)  { return <input {...p}  style={{...inpSt,...(p.style||{})}} />; }
 
 /** Máscara de moeda brasileira — digita centavos, formata automaticamente.
@@ -253,7 +259,7 @@ function SplitPicker({ form, set, memberA, memberB, amount, showWho=true, specif
 }
 function Select({ children, ...p }) { return <select {...p} style={{...inpSt,...(p.style||{})}}>{children}</select>; }
 function Btn({ children, variant="primary", ...p }) {
-  const vs = { primary:{background:C.primary,color:"#fff"}, ghost:{background:"transparent",color:C.primary,border:`1.5px solid ${C.primary}`}, danger:{background:C.danger,color:"#fff"} };
+  const vs = { primary:{background:C.primary,color:C.onPrimary}, ghost:{background:"transparent",color:C.primary,border:`1.5px solid ${C.primary}`}, danger:{background:C.danger,color:C.onPrimary} };
   return <button {...p} style={{ border:"none", borderRadius:10, padding:"11px 20px", fontSize:14, fontWeight:700, cursor:"pointer", fontFamily:"inherit", ...vs[variant], ...(p.style||{}) }}>{children}</button>;
 }
 function Field({ label, children, span }) {
@@ -267,7 +273,7 @@ function ProgressBar({ value, max, color=C.primary, height=8 }) {
   return <div style={{ background:C.border, borderRadius:999, height, overflow:"hidden" }}><div style={{ width:`${p}%`, height:"100%", background:color, borderRadius:999, transition:"width .5s" }} /></div>;
 }
 function Empty({ msg }) { return <p style={{ color:C.muted, textAlign:"center", padding:"28px 0", margin:0, fontSize:14 }}>{msg}</p>; }
-function Badge({ children, color=C.primary }) { return <span style={{ fontSize:11, fontWeight:700, background:`${color}22`, color, borderRadius:20, padding:"3px 10px" }}>{children}</span>; }
+function Badge({ children, color=C.primary }) { return <span style={{ fontSize:11, fontWeight:700, background:`color-mix(in srgb, ${color} 14%, transparent)`, color, borderRadius:20, padding:"3px 10px" }}>{children}</span>; }
 
 // ─── CONFIRM DIALOG ───────────────────────────────────────────────────────────
 function ConfirmDialog({ msg, detail, onOk, onCancel }) {
@@ -369,7 +375,7 @@ function TourOverlay({ onClose, setTab }) {
             </button>
           )}
           <button onClick={next} style={{ flex: step > 0 ? 1 : 2, padding:"12px 0", border:"none", borderRadius:12,
-            fontSize:14, fontWeight:800, background:C.primary, color:"#fff", cursor:"pointer", fontFamily:"inherit" }}>
+            fontSize:14, fontWeight:800, background:C.primary, color:C.onPrimary, cursor:"pointer", fontFamily:"inherit" }}>
             {isLast ? "Começar! 🚀" : "Próximo →"}
           </button>
         </div>
@@ -555,7 +561,7 @@ export default function Dashboard() {
 
   return (
     <AppLock>
-    <div style={{ fontFamily:"'Inter',system-ui,sans-serif", background:C.bg, minHeight:"100vh", color:C.text, colorScheme:"light" }}>
+    <div style={{ fontFamily:"'Inter',system-ui,sans-serif", background:C.bg, minHeight:"100vh", color:C.text,  }}>
 
       {/* ── SIDE DRAWER ── */}
       <NavDrawer
@@ -583,7 +589,7 @@ export default function Dashboard() {
           {/* Hamburger + logo */}
           <div style={{ display:"flex", alignItems:"center", gap:12 }}>
             <button onClick={()=>setDrawerOpen(true)} style={{ background:"rgba(255,255,255,.15)", border:"none", borderRadius:10, width:40, height:40, color:"#fff", cursor:"pointer", display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:5, flexShrink:0 }}>
-              {[0,1,2].map(i=><div key={i} style={{ width:18, height:2, background:"#fff", borderRadius:2 }}/>)}
+              {[0,1,2].map(i=><div key={i} style={{ width:18, height:2, background:C.card, borderRadius:2 }}/>)}
             </button>
             <div>
               <div style={{ fontWeight:900, fontSize:16, lineHeight:1.2 }}>{household?.name || "Finanças da Casa"}</div>
@@ -630,7 +636,7 @@ function NavDrawer({ open, onClose, tab, setTab, tabs, household, memberA, membe
       {/* Painel lateral */}
       <div style={{
         position:"fixed", top:0, left:0, bottom:0, width:290,
-        background:"#fff", zIndex:301,
+        background:C.card, zIndex:301,
         transform:open?"translateX(0)":"translateX(-110%)",
         transition:"transform .27s cubic-bezier(.4,0,.2,1)",
         display:"flex", flexDirection:"column",
@@ -735,7 +741,7 @@ function DashTab({ memberA, memberB, salA, salB, fixA, fixB, varA, varB, cardA, 
   return (
     <div style={{ display:"flex", flexDirection:"column", gap:18 }}>
       {(!salA && !salB) && (
-        <div style={{ background:"#fffbeb", border:"1.5px solid #fcd34d", borderRadius:12, padding:"12px 16px", color:"#92400e", fontSize:13, fontWeight:500 }}>
+        <div style={{ background:C.wSoft, border:`1.5px solid ${C.wBorder}`, borderRadius:12, padding:"12px 16px", color:C.wText, fontSize:13, fontWeight:500 }}>
           Registre a renda deste mês na aba <strong>Renda</strong> para ver os indicadores completos.
         </div>
       )}
@@ -744,8 +750,8 @@ function DashTab({ memberA, memberB, salA, salB, fixA, fixB, varA, varB, cardA, 
       {(overdueBills.length > 0 || urgentBills.length > 0) && (
         <div onClick={()=>setTab("contas")} style={{ display:"flex", flexDirection:"column", gap:10, cursor:"pointer", WebkitTapHighlightColor:"transparent" }}>
           {[
-            { list:overdueBills, title:"Contas vencidas",           totalLabel:"Total vencido", bg:"#fef2f2", bd:"#fca5a5", tx:"#991b1b" },
-            { list:urgentBills,  title:"Vence nos próximos 2 dias", totalLabel:"Total a vencer", bg:"#fffbeb", bd:"#fcd34d", tx:"#92400e" },
+            { list:overdueBills, title:"Contas vencidas",           totalLabel:"Total vencido", bg:C.dSoft, bd:C.dBorder, tx:C.dText },
+            { list:urgentBills,  title:"Vence nos próximos 2 dias", totalLabel:"Total a vencer", bg:C.wSoft, bd:C.wBorder, tx:C.wText },
           ].filter(g => g.list.length > 0).map(g => (
             <div key={g.title} style={{ background:g.bg, border:`1.5px solid ${g.bd}`, borderRadius:14, padding:"12px 16px" }}>
               <div style={{ fontWeight:800, fontSize:13, color:g.tx, marginBottom:8 }}>{g.title}</div>
@@ -795,7 +801,7 @@ function DashTab({ memberA, memberB, salA, salB, fixA, fixB, varA, varB, cardA, 
           onPointerUp={e=>e.currentTarget.style.transform=""}
           onPointerLeave={e=>e.currentTarget.style.transform=""}>
           <div style={{ display:"flex", alignItems:"center", gap:12, marginBottom:14 }}>
-            <div style={{ width:44, height:44, borderRadius:"50%", background:"#eef2ff", display:"flex", alignItems:"center", justifyContent:"center", color:C.primary }}>{UI.home}</div>
+            <div style={{ width:44, height:44, borderRadius:"50%", background:C.pLight, display:"flex", alignItems:"center", justifyContent:"center", color:C.primary }}>{UI.home}</div>
             <div style={{ flex:1 }}>
               <div style={{ fontWeight:900, fontSize:16, color:C.text }}>A Casa — Modo Conjunto</div>
               <div style={{ fontSize:12, color:C.muted }}>{totalIncome > 0 ? `Renda total: ${fmt(totalIncome)}` : "Sem renda registrada"}</div>
@@ -810,8 +816,8 @@ function DashTab({ memberA, memberB, salA, salB, fixA, fixB, varA, varB, cardA, 
             <ProgressBar value={totA+totB} max={totalIncome||1} color={healthColor((totA+totB)/(totalIncome||1))} height={10}/>
           </div>
           <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr", gap:8 }}>
-            {[["Fixas",fmt(fixA+fixB),C.text],["Variáveis",fmt(varA+varB+cardA+cardB),C.text],["Disponível",fmt(totalIncome-(totA+totB)),(totalIncome-(totA+totB))>=0?"#16a34a":C.danger]].map(([l,v,c])=>(
-              <div key={l} style={{ background:"#f8fafc", borderRadius:10, padding:"8px 10px" }}>
+            {[["Fixas",fmt(fixA+fixB),C.text],["Variáveis",fmt(varA+varB+cardA+cardB),C.text],["Disponível",fmt(totalIncome-(totA+totB)),(totalIncome-(totA+totB))>=0?C.success:C.danger]].map(([l,v,c])=>(
+              <div key={l} style={{ background:C.soft, borderRadius:10, padding:"8px 10px" }}>
                 <div style={{ fontSize:10, color:C.muted, fontWeight:700, textTransform:"uppercase", marginBottom:2 }}>{l}</div>
                 <div style={{ fontSize:13, fontWeight:800, color:c }}>{v}</div>
               </div>
@@ -821,8 +827,8 @@ function DashTab({ memberA, memberB, salA, salB, fixA, fixB, varA, varB, cardA, 
       ) : (
       <div style={{ display:"flex", flexDirection:"column", gap:12 }}>
         {[
-          { name:memberA, sal:salA, tot:totA, fix:fixA, vari:varA+cardA, pct:pctA, color:C.primary, bg:"#eef2ff" },
-          { name:memberB, sal:salB, tot:totB, fix:fixB, vari:varB+cardB, pct:pctB, color:C.success, bg:"#f0fdf4" },
+          { name:memberA, sal:salA, tot:totA, fix:fixA, vari:varA+cardA, pct:pctA, color:C.primary, bg:C.pLight },
+          { name:memberB, sal:salB, tot:totB, fix:fixB, vari:varB+cardB, pct:pctB, color:C.success, bg:C.sSoft },
         ].map(p=>{
           const avail = (p.sal||0) - p.tot;
           const col   = healthColor(p.pct);
@@ -855,8 +861,8 @@ function DashTab({ memberA, memberB, salA, salB, fixA, fixB, varA, varB, cardA, 
                 <ProgressBar value={p.tot} max={p.sal||1} color={col} height={10}/>
               </div>
               <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr", gap:8 }}>
-                {[["Fixas",fmt(p.fix),C.text],["Variáveis",fmt(p.vari),C.text],["Disponível",fmt(avail),avail>=0?"#16a34a":C.danger]].map(([l,v,c])=>(
-                  <div key={l} style={{ background:"#f8fafc", borderRadius:10, padding:"8px 10px" }}>
+                {[["Fixas",fmt(p.fix),C.text],["Variáveis",fmt(p.vari),C.text],["Disponível",fmt(avail),avail>=0?C.success:C.danger]].map(([l,v,c])=>(
+                  <div key={l} style={{ background:C.soft, borderRadius:10, padding:"8px 10px" }}>
                     <div style={{ fontSize:10, color:C.muted, fontWeight:700, textTransform:"uppercase", marginBottom:2 }}>{l}</div>
                     <div style={{ fontSize:13, fontWeight:800, color:c }}>{v}</div>
                   </div>
@@ -902,8 +908,8 @@ function DashTab({ memberA, memberB, salA, salB, fixA, fixB, varA, varB, cardA, 
                 ]}
                 margin={{ top:5, right:10, left:0, bottom:5 }}
               >
-                <XAxis dataKey="name" tick={{fontSize:13}}/>
-                <YAxis tickFormatter={v=>v>=1000?`${(v/1000).toFixed(0)}k`:v} tick={{fontSize:11}} width={36}/>
+                <XAxis dataKey="name" tick={{fontSize:13, fill:C.sub}}/>
+                <YAxis tickFormatter={v=>v>=1000?`${(v/1000).toFixed(0)}k`:v} tick={{fontSize:11, fill:C.sub}} width={36}/>
                 <Tooltip
                   formatter={v=>fmt(v)}
                   allowEscapeViewBox={{ x:false, y:true }}
@@ -936,7 +942,7 @@ function DashTab({ memberA, memberB, salA, salB, fixA, fixB, varA, varB, cardA, 
                   { label:"Despesas", val:cur.Despesas, c:C.danger },
                   { label:"Saldo", val:cur.saldo, c:ok?C.success:C.danger },
                 ].map(({ label, val, c }) => (
-                  <div key={label} style={{ flex:1, background:"#f8fafc", borderRadius:10, padding:"8px 10px" }}>
+                  <div key={label} style={{ flex:1, background:C.soft, borderRadius:10, padding:"8px 10px" }}>
                     <div style={{ fontSize:10, color:C.muted, fontWeight:700, textTransform:"uppercase", marginBottom:2 }}>{label}</div>
                     <div style={{ fontSize:13, fontWeight:800, color:c }}>{fmt(val)}</div>
                   </div>
@@ -946,8 +952,8 @@ function DashTab({ memberA, memberB, salA, salB, fixA, fixB, varA, varB, cardA, 
           })()}
           <ResponsiveContainer width="100%" height={200}>
             <BarChart data={flowData} margin={{ top:4, right:4, left:0, bottom:4 }} barCategoryGap="28%">
-              <XAxis dataKey="name" tick={{ fontSize:11 }} />
-              <YAxis tickFormatter={v => v >= 1000 ? `${(v/1000).toFixed(0)}k` : v} tick={{ fontSize:10 }} width={32} />
+              <XAxis dataKey="name" tick={{ fontSize:11, fill:C.sub }} />
+              <YAxis tickFormatter={v => v >= 1000 ? `${(v/1000).toFixed(0)}k` : v} tick={{ fontSize:10, fill:C.sub }} width={32} />
               <Tooltip
                 formatter={(v, name) => [fmt(v), name]}
                 allowEscapeViewBox={{ x:false, y:true }}
@@ -1060,7 +1066,7 @@ function MemberIncomeSection({ member, income, month, year }) {
       </div>
 
       {/* Seletor de tipo */}
-      <div style={{ display:"flex", background:"#f1f5f9", borderRadius:12, padding:4, marginBottom:14 }}>
+      <div style={{ display:"flex", background:C.soft, borderRadius:12, padding:4, marginBottom:14 }}>
         {TYPE_OPTS.map(t=>(
           <button key={t.id} onClick={()=>setType(t.id)} style={{
             flex:1, padding:"8px 4px", border:"none", borderRadius:9, fontSize:12,
@@ -1106,8 +1112,8 @@ function MemberIncomeSection({ member, income, month, year }) {
             const isM   = marking===s.id;
             return (
               <div key={s.id} style={{
-                border:`1.5px solid ${recv&&isCLT?"#86efac":C.border}`,
-                background:recv&&isCLT?"#f0fdf4":"#fff",
+                border:`1.5px solid ${recv&&isCLT?C.sBorder:C.border}`,
+                background:recv&&isCLT?C.sSoft:C.card,
                 borderRadius:13, padding:"11px 13px"
               }}>
                 <div style={{ display:"flex", alignItems:"center", gap:10 }}>
@@ -1133,7 +1139,7 @@ function MemberIncomeSection({ member, income, month, year }) {
                   </div>
                 </div>
                 {isM&&(
-                  <div style={{ marginTop:10, padding:"10px 12px", background:"#fffbeb", borderRadius:10, display:"grid", gridTemplateColumns:"1fr 1fr auto auto", gap:10, alignItems:"end" }}>
+                  <div style={{ marginTop:10, padding:"10px 12px", background:C.wSoft, borderRadius:10, display:"grid", gridTemplateColumns:"1fr 1fr auto auto", gap:10, alignItems:"end" }}>
                     <Field label="Valor recebido (R$)"><CurrencyInput value={markAmt} onChange={setMarkAmt}/></Field>
                     <Field label="Data"><Input type="date" value={markDate} onChange={e=>setMarkDate(e.target.value)}/></Field>
                     <Btn onClick={()=>markReceived(s.id)}>Salvar</Btn>
@@ -1224,7 +1230,7 @@ function FixasTab({ bills, billPay, memberA, memberB, sh }) {
             {form.split_type==="specific"&&form.split_member&&`${form.split_member} paga: ${fmt(Number(form.amount))}`}
           </div>
         )}
-        {saveErr && <div style={{ color:"#991b1b", background:"#fef2f2", border:"1.5px solid #fca5a5", borderRadius:8, padding:"8px 10px", fontSize:12, fontWeight:600, marginBottom:10 }}>{saveErr}</div>}
+        {saveErr && <div style={{ color:C.dText, background:C.dSoft, border:`1.5px solid ${C.dBorder}`, borderRadius:8, padding:"8px 10px", fontSize:12, fontWeight:600, marginBottom:10 }}>{saveErr}</div>}
         <div style={{ display:"flex", gap:10 }}>
           <Btn onClick={save} style={{ flex:1 }}>{editing?"Salvar Edição":"Adicionar Conta Fixa"}</Btn>
           {editing&&<Btn variant="ghost" onClick={()=>{setEd(null);setForm(blank);}}>Cancelar</Btn>}
@@ -1249,14 +1255,14 @@ function FixasTab({ bills, billPay, memberA, memberB, sh }) {
           <div style={{ display:"flex", flexDirection:"column", gap:9 }}>
             {bills.data.map(b=>{
               const cat=CATS[b.category]||{}; const s=sh(b); const off=b.active===false;
-              return <div key={b.id} style={{ padding:"12px 14px", border:`1.5px solid ${C.border}`, borderRadius:13, opacity:off?.45:1, background:off?"#f8fafc":"#fff" }}>
+              return <div key={b.id} style={{ padding:"12px 14px", border:`1.5px solid ${C.border}`, borderRadius:13, opacity:off?.45:1, background:off?C.soft:C.card }}>
                 {/* Linha 1: ícone + nome + valor */}
                 <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:8 }}>
                   <span style={{ flexShrink:0 }}><CatDot color={cat.color} size={18}/></span>
                   <div style={{ flex:1, fontWeight:700, fontSize:14, lineHeight:1.3 }}>
                     {b.name} {off&&<Badge color={C.muted}>pausada</Badge>}
                   </div>
-                  <div style={{ flexShrink:0, textAlign:"right" }}><div style={{ fontWeight:900, fontSize:15, color:C.text }}>{fmt(b.amount)}</div>{b.is_variable&&<div style={{ fontSize:10, fontWeight:700, color:"#d97706" }}>estimado</div>}</div>
+                  <div style={{ flexShrink:0, textAlign:"right" }}><div style={{ fontWeight:900, fontSize:15, color:C.text }}>{fmt(b.amount)}</div>{b.is_variable&&<div style={{ fontSize:10, fontWeight:700, color:C.warn }}>estimado</div>}</div>
                 </div>
                 {/* Linha 2: detalhes + botões */}
                 <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", paddingLeft:30 }}>
@@ -1305,7 +1311,7 @@ function LancTab({ exps, memberA, memberB, month, year, mExp }) {
     <div style={{ display:"flex", flexDirection:"column", gap:18 }}>
       <Card>
         <STitle>Novo Lançamento</STitle>
-        <div style={{ background:C.pLight, border:`1.5px solid #a5b4fc`, borderRadius:10, padding:"10px 14px", marginBottom:14, fontSize:13, color:"#3730a3" }}>
+        <div style={{ background:C.pLight, border:`1.5px solid ${C.pBorder}`, borderRadius:10, padding:"10px 14px", marginBottom:14, fontSize:13, color:C.pText }}>
           Gastos no cartão de crédito? Use a aba <strong>Cartões</strong>.
         </div>
         <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12, marginBottom:14 }}>
@@ -1332,10 +1338,10 @@ function LancTab({ exps, memberA, memberB, month, year, mExp }) {
           <div style={{ display:"flex", flexDirection:"column", gap:8 }}>
             {sorted.map(e=>{
               const cat=CATS[e.category]||{}; const isT=e.pay_method==="ticket";
-              return <div key={e.id} style={{ display:"flex", alignItems:"center", gap:10, padding:"10px 13px", border:`1.5px solid ${C.border}`, borderRadius:12, background:isT?"#f8fafc":"#fff" }}>
+              return <div key={e.id} style={{ display:"flex", alignItems:"center", gap:10, padding:"10px 13px", border:`1.5px solid ${C.border}`, borderRadius:12, background:isT?C.soft:C.card }}>
                 <span style={{ minWidth:26, display:"flex", alignItems:"center" }}><CatDot color={cat.color} size={16}/></span>
                 <div style={{ flex:1 }}>
-                  <div style={{ fontWeight:700, fontSize:13 }}>{e.description}{isT&&<span style={{ background:"#e0f2fe",color:"#0369a1",fontSize:10,borderRadius:6,padding:"2px 6px",marginLeft:6 }}>ticket</span>}</div>
+                  <div style={{ fontWeight:700, fontSize:13 }}>{e.description}{isT&&<span style={{ background:C.iLight,color:C.iText,fontSize:10,borderRadius:6,padding:"2px 6px",marginLeft:6 }}>ticket</span>}</div>
                   <div style={{ fontSize:11, color:C.muted, marginTop:1 }}>{e.expense_date} · {splitText(e.split_type,e.split_member,e.split_pct,memberA,memberB)}</div>
                 </div>
                 <div style={{ fontWeight:800, color:isT?C.muted:C.text, minWidth:85, textAlign:"right" }}>{fmt(e.amount)}</div>
@@ -1528,17 +1534,17 @@ function CartoesTab({ cards, txs, memberA, memberB, month, year, mTxs, mInst, in
                     })}
                     {inst_c.map(i=>{
                       const cat=CATS[i.plan?.category]||{};
-                      return <div key={i.id} style={{ display:"flex", alignItems:"center", gap:9, padding:"8px 11px", border:`1.5px solid #a5b4fc`, borderRadius:10, background:"#eef2ff" }}>
+                      return <div key={i.id} style={{ display:"flex", alignItems:"center", gap:9, padding:"8px 11px", border:`1.5px solid ${C.pBorder}`, borderRadius:10, background:C.pLight }}>
                         <CatDot color={cat.color} size={14}/>
                         <div style={{ flex:1 }}>
                           <div style={{ fontSize:13, fontWeight:700 }}>
                             {i.plan?.description}
-                            <span style={{ fontSize:10, background:C.primary, color:"#fff", borderRadius:6, padding:"2px 6px", marginLeft:6 }}>{i.installment_number}/{i.total_installments}</span>
+                            <span style={{ fontSize:10, background:C.primary, color:C.onPrimary, borderRadius:6, padding:"2px 6px", marginLeft:6 }}>{i.installment_number}/{i.total_installments}</span>
                           </div>
                           <div style={{ fontSize:11, color:C.muted }}>Parcela · {splitText(i.plan?.split_type,i.plan?.split_member,i.plan?.split_pct,memberA,memberB)}</div>
                         </div>
                         <div style={{ fontWeight:800, fontSize:14, marginRight:4 }}>{fmt(i.amount)}</div>
-                        <button onClick={()=>askConfirm(`Cancelar parcelamento "${i.plan?.description}"?`, ()=>instHook.cancelPlan(i.plan_id), "As parcelas futuras serão removidas.")} style={{ background:"none", border:`1.5px solid #a5b4fc`, borderRadius:8, width:28, height:28, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>{UI.trash}</button>
+                        <button onClick={()=>askConfirm(`Cancelar parcelamento "${i.plan?.description}"?`, ()=>instHook.cancelPlan(i.plan_id), "As parcelas futuras serão removidas.")} style={{ background:"none", border:`1.5px solid ${C.pBorder}`, borderRadius:8, width:28, height:28, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>{UI.trash}</button>
                       </div>;
                     })}
                   </div>
@@ -1565,7 +1571,7 @@ function CartoesTab({ cards, txs, memberA, memberB, month, year, mTxs, mInst, in
               const paid_c    = allInst.length - remaining;
               const cat       = CATS[p.category]||{};
               return (
-                <div key={p.id} style={{ display:"flex", alignItems:"center", gap:10, padding:"11px 14px", border:`1.5px solid ${C.border}`, borderRadius:12, background:"#f8fafc" }}>
+                <div key={p.id} style={{ display:"flex", alignItems:"center", gap:10, padding:"11px 14px", border:`1.5px solid ${C.border}`, borderRadius:12, background:C.soft }}>
                   <span style={{ display:"flex", alignItems:"center" }}><CatDot color={cat.color} size={16}/></span>
                   <div style={{ flex:1 }}>
                     <div style={{ fontWeight:700, fontSize:14 }}>{p.description}</div>
@@ -1626,7 +1632,7 @@ function MetasTab({ goals, active, mExp, month, year }) {
   return (
     <div style={{ display:"flex", flexDirection:"column", gap:18 }}>
       {est>0&&(
-        <div style={{ background:`linear-gradient(135deg,${C.header},#5b21b6)`, borderRadius:18, padding:"20px 18px", color:"#fff" }}>
+        <div style={{ background:`linear-gradient(135deg,${C.header},${C.grad2})`, borderRadius:18, padding:"20px 18px", color:"#fff" }}>
           <div style={{ fontWeight:900, fontSize:16, marginBottom:6, textAlign:"center" }}>Reserva de Emergência Recomendada</div>
           <p style={{ margin:"0 0 16px", opacity:.85, fontSize:13, textAlign:"center" }}>Com gastos mensais estimados de <strong>{fmt(est)}</strong>:</p>
           <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:10 }}>
@@ -1647,7 +1653,7 @@ function MetasTab({ goals, active, mExp, month, year }) {
           <Field label="Já guardaram (R$)"><CurrencyInput value={form.current_amount} onChange={v=>setForm(p=>({...p,current_amount:v}))}/></Field>
           <Field label="Prazo (opcional)" span={2}><Input type="date" value={form.deadline} onChange={e=>setForm(p=>({...p,deadline:e.target.value}))}/></Field>
         </div>
-        {saveErr && <div style={{ color:"#991b1b", background:"#fef2f2", border:"1.5px solid #fca5a5", borderRadius:10, padding:"10px 12px", fontSize:13, fontWeight:600, marginBottom:12 }}>{saveErr}</div>}
+        {saveErr && <div style={{ color:C.dText, background:C.dSoft, border:`1.5px solid ${C.dBorder}`, borderRadius:10, padding:"10px 12px", fontSize:13, fontWeight:600, marginBottom:12 }}>{saveErr}</div>}
         <Btn onClick={add} style={{ width:"100%" }}>Criar Meta</Btn>
       </Card>
 
@@ -1691,9 +1697,9 @@ function MetasTab({ goals, active, mExp, month, year }) {
 function BillItem({ b, marking, setMarking, interest, setInterest, confirmMark, markErr, billPay, dayNow }) {
   const [confirmEl, askConfirm] = useConfirm();
   const STATUS_CFG = {
-    pending:  { label:"Pendente",        color:"#d97706", bg:"#fffbeb" },
-    paid:     { label:"Pago",            color:"#16a34a", bg:"#f0fdf4" },
-    paid_late:{ label:"Pago c/ atraso",  color:"#d97706", bg:"#fff7ed" },
+    pending:  { label:"Pendente",        color:C.warn, bg:C.wSoft },
+    paid:     { label:"Pago",            color:C.success, bg:C.sSoft },
+    paid_late:{ label:"Pago c/ atraso",  color:C.warn, bg:C.wSoft },
   };
   const SRC_ICON = { fixed_bill:"Fixa", credit_card:"Cartão", manual:"Avulsa" };
   const st  = STATUS_CFG[b.status] || STATUS_CFG.pending;
@@ -1711,7 +1717,7 @@ function BillItem({ b, marking, setMarking, interest, setInterest, confirmMark, 
   })();
 
   const borderColor = b.status==="pending" && b.due_day && b.due_day < dayNow
-    ? "#fecaca" : "#e2e8f0";
+    ? C.dBorder : C.border;
 
   return (
     <div style={{ border:`1.5px solid ${borderColor}`, background:st.bg, borderRadius:14, padding:"12px 14px" }}>
@@ -1719,10 +1725,10 @@ function BillItem({ b, marking, setMarking, interest, setInterest, confirmMark, 
         <span style={{ fontSize:11, fontWeight:700, color:C.sub, background:C.pLight, borderRadius:6, padding:"2px 5px", flexShrink:0 }}>{SRC_ICON[b.source_type]||"···"}</span>
         <div style={{ flex:1, minWidth:0 }}>
           <div style={{ fontWeight:700, fontSize:14 }}>{b.name}</div>
-          <div style={{ fontSize:11, color:"#64748b", marginTop:1 }}>
+          <div style={{ fontSize:11, color:C.sub, marginTop:1 }}>
             {dueLabel}
-            {b.status==="paid_late"&&b.interest_amount>0&&<span style={{ color:"#ef4444", fontWeight:600 }}> · Juros: {fmt(b.interest_amount)}</span>}
-            {b.status!=="pending"&&b.expected_amount!=null&&Math.abs(b.amount-Number(b.expected_amount))>=0.005&&(()=>{ const d=b.amount-Number(b.expected_amount); return <span style={{ color:d>0?"#ef4444":"#16a34a", fontWeight:600 }}> · {d>0?"+":"−"}{fmt(Math.abs(d))} vs previsto</span>; })()}
+            {b.status==="paid_late"&&b.interest_amount>0&&<span style={{ color:C.danger, fontWeight:600 }}> · Juros: {fmt(b.interest_amount)}</span>}
+            {b.status!=="pending"&&b.expected_amount!=null&&Math.abs(b.amount-Number(b.expected_amount))>=0.005&&(()=>{ const d=b.amount-Number(b.expected_amount); return <span style={{ color:d>0?C.danger:C.success, fontWeight:600 }}> · {d>0?"+":"−"}{fmt(Math.abs(d))} vs previsto</span>; })()}
           </div>
         </div>
         <div style={{ textAlign:"right", minWidth:90 }}>
@@ -1733,22 +1739,22 @@ function BillItem({ b, marking, setMarking, interest, setInterest, confirmMark, 
       {b.status==="pending"&&!isM&&(
         <div style={{ display:"flex", gap:8, marginTop:10 }}>
           <Btn onClick={()=>setMarking({id:b.id,mode:"paid",real:b.isVariable?String(b.amount):null})} style={{ flex:1, padding:"8px 0", fontSize:13 }}>Marcar pago</Btn>
-          <Btn onClick={()=>setMarking({id:b.id,mode:"paid_late",real:b.isVariable?String(b.amount):null})} variant="ghost" style={{ flex:1, padding:"8px 0", fontSize:13, color:"#d97706", borderColor:"#d97706" }}>Com atraso</Btn>
+          <Btn onClick={()=>setMarking({id:b.id,mode:"paid_late",real:b.isVariable?String(b.amount):null})} variant="ghost" style={{ flex:1, padding:"8px 0", fontSize:13, color:C.warn, borderColor:C.warn }}>Com atraso</Btn>
         </div>
       )}
       {isM&&(
-        <div style={{ marginTop:10, background:"rgba(255,255,255,.7)", borderRadius:10, padding:"12px 14px" }}>
+        <div style={{ marginTop:10, background:C.panel, borderRadius:10, padding:"12px 14px" }}>
           {marking.real!=null&&<Field label="Valor real da conta (R$)" span={2}><CurrencyInput value={marking.real} onChange={v=>setMarking({...marking,real:v})} style={{ marginBottom:10 }}/></Field>}
           {marking.mode==="paid_late"&&<Field label="Juros pagos (R$)" span={2}><CurrencyInput value={interest} onChange={setInterest} placeholder="0,00" style={{ marginBottom:10 }}/></Field>}
-          {markErr && <div style={{ color:"#991b1b", background:"#fef2f2", border:"1.5px solid #fca5a5", borderRadius:8, padding:"8px 10px", fontSize:12, fontWeight:600, marginBottom:10 }}>{markErr}</div>}
+          {markErr && <div style={{ color:C.dText, background:C.dSoft, border:`1.5px solid ${C.dBorder}`, borderRadius:8, padding:"8px 10px", fontSize:12, fontWeight:600, marginBottom:10 }}>{markErr}</div>}
           <div style={{ display:"flex", gap:8 }}>
             <Btn onClick={confirmMark} style={{ flex:1, padding:"8px 0", fontSize:13 }}>{marking.mode==="paid"?"Confirmar pago":"Confirmar atraso"}</Btn>
             <Btn variant="ghost" onClick={()=>{setMarking(null);setInterest("");}} style={{ padding:"8px 14px", fontSize:13 }}>Cancelar</Btn>
           </div>
         </div>
       )}
-      {b.status!=="pending"&&<button onClick={()=>billPay.markPending(b.id)} style={{ background:"none", border:"none", color:"#94a3b8", fontSize:11, cursor:"pointer", marginTop:6, textDecoration:"underline", fontFamily:"inherit" }}>Desfazer pagamento</button>}
-      {b.source_type==="manual"&&<button onClick={()=>askConfirm(`Remover "${b.name}"?`, ()=>billPay.remove(b.id))} style={{ background:"none", border:"none", color:"#94a3b8", fontSize:11, cursor:"pointer", marginTop:4, textDecoration:"underline", fontFamily:"inherit", display:"block" }}>Remover</button>}
+      {b.status!=="pending"&&<button onClick={()=>billPay.markPending(b.id)} style={{ background:"none", border:"none", color:C.muted, fontSize:11, cursor:"pointer", marginTop:6, textDecoration:"underline", fontFamily:"inherit" }}>Desfazer pagamento</button>}
+      {b.source_type==="manual"&&<button onClick={()=>askConfirm(`Remover "${b.name}"?`, ()=>billPay.remove(b.id))} style={{ background:"none", border:"none", color:C.muted, fontSize:11, cursor:"pointer", marginTop:4, textDecoration:"underline", fontFamily:"inherit", display:"block" }}>Remover</button>}
       {confirmEl}
     </div>
   );
@@ -2088,13 +2094,13 @@ function DiviTab({ debtHook, memberA, memberB }) {
           <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:16 }}>
             <STitle style={{ margin:0 }}>Nova Dívida</STitle>
             {/* Toggle Simples / Avançado */}
-            <div style={{ display:"flex", background:"#f1f5f9", borderRadius:10, padding:3 }}>
+            <div style={{ display:"flex", background:C.soft, borderRadius:10, padding:3 }}>
               {[["Simples",false],["Avançado",true]].map(([label,val])=>(
                 <button key={label} onClick={()=>setAdvMode(val)} style={{
                   padding:"6px 14px", border:"none", borderRadius:8, fontSize:12, fontWeight:advMode===val?800:500,
                   cursor:"pointer", fontFamily:"inherit",
                   background:advMode===val?C.primary:"transparent",
-                  color:advMode===val?"#fff":C.muted,
+                  color:advMode===val?C.onPrimary:C.muted,
                   transition:"all .15s",
                 }}>{label}</button>
               ))}
@@ -2102,7 +2108,7 @@ function DiviTab({ debtHook, memberA, memberB }) {
           </div>
 
           {/* Dica contextual */}
-          <div style={{ fontSize:12, color:C.muted, background:"#f8fafc", borderRadius:10, padding:"10px 14px", marginBottom:14, lineHeight:1.6 }}>
+          <div style={{ fontSize:12, color:C.muted, background:C.soft, borderRadius:10, padding:"10px 14px", marginBottom:14, lineHeight:1.6 }}>
             {advMode
               ? "Modo Avançado: informe a taxa de juros e o sistema de amortização para calcular a projeção completa."
               : "Modo Simples: informe apenas o valor da parcela mensal. Sem necessidade de saber juros ou tabela Price/SAC."}
@@ -2165,7 +2171,7 @@ function DiviTab({ debtHook, memberA, memberB }) {
             <Field label="Observações" span={2}><Input placeholder="Opcional…" value={form.notes} onChange={e=>f("notes")(e.target.value)}/></Field>
           </div>
           {submitError&&(
-            <div style={{ background:"#fef2f2", border:"1.5px solid #fca5a5", borderRadius:10, padding:"10px 14px", marginBottom:12, color:"#dc2626", fontSize:13, fontWeight:600 }}>
+            <div style={{ background:C.dSoft, border:`1.5px solid ${C.dBorder}`, borderRadius:10, padding:"10px 14px", marginBottom:12, color:C.danger, fontSize:13, fontWeight:600 }}>
               ⚠️ Erro ao salvar: {submitError}
             </div>
           )}
@@ -2220,7 +2226,7 @@ function DiviTab({ debtHook, memberA, memberB }) {
                     ["Valor Original", fmt(d.original_amount), C.muted],
                     ["Parcela Mensal", fmt(d.monthly_payment), C.text],
                   ].map(([l,v,c])=>(
-                    <div key={l} style={{ background:"#f8fafc", borderRadius:10, padding:"8px 10px" }}>
+                    <div key={l} style={{ background:C.soft, borderRadius:10, padding:"8px 10px" }}>
                       <div style={{ fontSize:9, color:C.muted, fontWeight:700, textTransform:"uppercase", marginBottom:2 }}>{l}</div>
                       <div style={{ fontSize:13, fontWeight:800, color:c }}>{v}</div>
                     </div>
@@ -2248,19 +2254,19 @@ function DiviTab({ debtHook, memberA, memberB }) {
 
                 {/* Formulário de pagamento inline */}
                 {isPayingThis&&(
-                  <div style={{ marginTop:14, background:"#f0fdf4", borderRadius:12, padding:"14px 16px" }}>
+                  <div style={{ marginTop:14, background:C.sSoft, borderRadius:12, padding:"14px 16px" }}>
                     <div style={{ fontSize:13, fontWeight:700, marginBottom:10 }}>Pagamento deste mês</div>
                     {d.amortization_type&&d.interest_rate ? (
                       <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr", gap:8, marginBottom:12 }}>
                         {[["Juros",fmt(next.interest)],["Amortização",fmt(next.principal)],["Total",fmt(next.total)]].map(([l,v])=>(
-                          <div key={l} style={{ background:"#fff", borderRadius:10, padding:"8px 10px", border:`1.5px solid ${C.border}` }}>
+                          <div key={l} style={{ background:C.card, borderRadius:10, padding:"8px 10px", border:`1.5px solid ${C.border}` }}>
                             <div style={{ fontSize:9, color:C.muted, fontWeight:700, textTransform:"uppercase" }}>{l}</div>
                             <div style={{ fontSize:13, fontWeight:800 }}>{v}</div>
                           </div>
                         ))}
                       </div>
                     ) : (
-                      <div style={{ background:"#fff", borderRadius:10, padding:"10px 14px", border:`1.5px solid ${C.border}`, marginBottom:12, display:"inline-block" }}>
+                      <div style={{ background:C.card, borderRadius:10, padding:"10px 14px", border:`1.5px solid ${C.border}`, marginBottom:12, display:"inline-block" }}>
                         <div style={{ fontSize:9, color:C.muted, fontWeight:700, textTransform:"uppercase" }}>Parcela mensal</div>
                         <div style={{ fontSize:16, fontWeight:900, color:C.primary }}>{fmt(next.total)}</div>
                       </div>
@@ -2289,7 +2295,7 @@ function DiviTab({ debtHook, memberA, memberB }) {
                         </thead>
                         <tbody>
                           {displayTable.map((r,i)=>(
-                            <tr key={i} style={{ background:i%2===0?"#f8fafc":"#fff", borderBottom:`1px solid ${C.border}` }}>
+                            <tr key={i} style={{ background:i%2===0?C.soft:C.card, borderBottom:`1px solid ${C.border}` }}>
                               <td style={{ padding:"7px 10px", textAlign:"right", color:C.muted, fontWeight:600 }}>{r.n}</td>
                               <td style={{ padding:"7px 10px", textAlign:"right", fontWeight:700 }}>{fmt(r.payment)}</td>
                               <td style={{ padding:"7px 10px", textAlign:"right", color:C.danger }}>{fmt(r.interest)}</td>
@@ -2337,6 +2343,33 @@ function DiviTab({ debtHook, memberA, memberB }) {
 }
 
 // ─── CONFIGURAÇÕES DA CASA ────────────────────────────────────────────────────
+// Tema: "auto" (segue o sistema), "light" ou "dark". Guardado no aparelho.
+function applyTheme(mode) {
+  try {
+    if (mode === "light" || mode === "dark") { document.documentElement.setAttribute("data-theme", mode); localStorage.setItem("fc_theme", mode); }
+    else { document.documentElement.removeAttribute("data-theme"); localStorage.setItem("fc_theme", "auto"); }
+  } catch(_) {}
+}
+function AppearanceCard() {
+  const [mode, setMode] = useState("auto");
+  useEffect(() => { try { setMode(localStorage.getItem("fc_theme") || "auto"); } catch(_) {} }, []);
+  const pick = (m) => { setMode(m); applyTheme(m); };
+  return (
+    <Card>
+      <STitle>Aparência</STitle>
+      <div style={{ display:"flex", background:C.soft, borderRadius:12, padding:4, marginBottom:8 }}>
+        {[["light","Claro"],["dark","Escuro"],["auto","Automático"]].map(([m,l])=>(
+          <button key={m} onClick={()=>pick(m)} style={{
+            flex:1, padding:"10px 8px", border:"none", borderRadius:9, fontSize:13, fontWeight:mode===m?800:500,
+            cursor:"pointer", fontFamily:"inherit", background:mode===m?C.card:"transparent", color:mode===m?C.primary:C.muted,
+          }}>{l}</button>
+        ))}
+      </div>
+      <div style={{ fontSize:12, color:C.sub }}>Automático segue o tema do seu celular ou computador.</div>
+    </Card>
+  );
+}
+
 function ConfigTab({ household, members, supabase, householdId, onHouseholdChange }) {
   const [copied,      setCopied]   = useState(false);
   const [inviteEmail, setInvEmail] = useState("");
@@ -2411,6 +2444,8 @@ function ConfigTab({ household, members, supabase, householdId, onHouseholdChang
   return (
     <div style={{ display:"flex", flexDirection:"column", gap:18 }}>
 
+      <AppearanceCard />
+
       {/* ── Meu Perfil ── */}
       <Card>
         <STitle>Meu Perfil</STitle>
@@ -2437,10 +2472,10 @@ function ConfigTab({ household, members, supabase, householdId, onHouseholdChang
               </button>
             ) : (
               <>
-                <button onClick={()=>setEditingName(false)} style={{ background:"#f1f5f9", border:"none", borderRadius:10, padding:"8px 12px", fontSize:13, fontWeight:600, color:C.muted, cursor:"pointer", fontFamily:"inherit" }}>
+                <button onClick={()=>setEditingName(false)} style={{ background:C.soft, border:"none", borderRadius:10, padding:"8px 12px", fontSize:13, fontWeight:600, color:C.muted, cursor:"pointer", fontFamily:"inherit" }}>
                   Cancelar
                 </button>
-                <button onClick={saveMyName} disabled={savingName||!newName.trim()} style={{ background:C.primary, border:"none", borderRadius:10, padding:"8px 14px", fontSize:13, fontWeight:700, color:"#fff", cursor:"pointer", fontFamily:"inherit", opacity:savingName||!newName.trim()?0.6:1 }}>
+                <button onClick={saveMyName} disabled={savingName||!newName.trim()} style={{ background:C.primary, border:"none", borderRadius:10, padding:"8px 14px", fontSize:13, fontWeight:700, color:C.onPrimary, cursor:"pointer", fontFamily:"inherit", opacity:savingName||!newName.trim()?0.6:1 }}>
                   {savingName?"Salvando…":"Salvar"}
                 </button>
               </>
@@ -2461,7 +2496,7 @@ function ConfigTab({ household, members, supabase, householdId, onHouseholdChang
         {/* Modo de divisão */}
         <div style={{ marginBottom:16 }}>
           <div style={{ fontSize:13, fontWeight:700, color:C.text, marginBottom:8 }}>Modo de divisão</div>
-          <div style={{ display:"flex", background:"#f1f5f9", borderRadius:12, padding:4, marginBottom:8 }}>
+          <div style={{ display:"flex", background:C.soft, borderRadius:12, padding:4, marginBottom:8 }}>
             {[["split","Split Individual","Despesas divididas entre membros"],["joint","Modo Conjunto","Casa como unidade financeira única"]].map(([m,l,desc])=>(
               <button key={m} onClick={async()=>{ if (household?.mode===m) return; const { error } = await supabase.from("households").update({mode:m}).eq("id",householdId); if (!error) await onHouseholdChange?.(); }} style={{
                 flex:1, padding:"10px 8px", border:"none", borderRadius:9, fontSize:12, fontWeight:household?.mode===m?800:500,
@@ -2482,8 +2517,8 @@ function ConfigTab({ household, members, supabase, householdId, onHouseholdChang
 
         <div style={{ fontSize:13, color:C.sub, marginBottom:8 }}>Membros ({members.length}/2)</div>
         {members.map(m=>(<br/>)).slice(0,0)}{members.map(m=>(
-          <div key={m.id} style={{ display:"flex", alignItems:"center", gap:10, padding:"10px 13px", background:"#f8fafc", borderRadius:10, marginBottom:8 }}>
-            <div style={{ width:36, height:36, borderRadius:"50%", background:C.primary, display:"flex", alignItems:"center", justifyContent:"center", color:"#fff", fontWeight:800, fontSize:16 }}>{m.display_name[0].toUpperCase()}</div>
+          <div key={m.id} style={{ display:"flex", alignItems:"center", gap:10, padding:"10px 13px", background:C.soft, borderRadius:10, marginBottom:8 }}>
+            <div style={{ width:36, height:36, borderRadius:"50%", background:C.primary, display:"flex", alignItems:"center", justifyContent:"center", color:C.onPrimary, fontWeight:800, fontSize:16 }}>{m.display_name[0].toUpperCase()}</div>
             <div>
               <div style={{ fontWeight:700 }}>{m.display_name}</div>
               <div style={{ fontSize:11, color:C.muted }}>{m.role==="owner"?"Criador da casa":"Membro"}</div>
@@ -2502,7 +2537,7 @@ function ConfigTab({ household, members, supabase, householdId, onHouseholdChang
           </div>
 
           {/* Enviar convite por email */}
-          <div style={{ marginTop:16, padding:"14px 16px", background:"#f8fafc", borderRadius:14, border:`1.5px solid ${C.border}` }}>
+          <div style={{ marginTop:16, padding:"14px 16px", background:C.soft, borderRadius:14, border:`1.5px solid ${C.border}` }}>
             <div style={{ fontSize:13, fontWeight:700, color:C.text, marginBottom:10 }}>Enviar convite por email</div>
             <div style={{ display:"flex", gap:8 }}>
               <input
@@ -2510,7 +2545,7 @@ function ConfigTab({ household, members, supabase, householdId, onHouseholdChang
                 placeholder="email@parceiro.com"
                 value={inviteEmail}
                 onChange={e=>setInvEmail(e.target.value)}
-                style={{ flex:1, border:`1.5px solid ${C.border}`, borderRadius:10, padding:"10px 14px", fontSize:14, outline:"none", fontFamily:"inherit", color:C.text, background:"#fff" }}
+                style={{ flex:1, border:`1.5px solid ${C.border}`, borderRadius:10, padding:"10px 14px", fontSize:14, outline:"none", fontFamily:"inherit", color:C.text, background:C.input }}
               />
               <Btn onClick={sendInviteEmail} disabled={sending||!inviteEmail} style={{ padding:"10px 16px", fontSize:13 }}>
                 {sending?"Enviando…":"Enviar"}
