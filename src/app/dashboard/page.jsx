@@ -267,7 +267,7 @@ function Btn({ children, variant="primary", ...p }) {
 }
 function Field({ label, children, span }) {
   return <div style={{ display:"flex", flexDirection:"column", gap:4, ...(span?{gridColumn:`span ${span}`}:{}) }}>
-    {label && <label style={{ fontSize:11, fontWeight:700, color:C.sub, textTransform:"uppercase", letterSpacing:".07em" }}>{label}</label>}
+    {label && <label style={{ fontSize:12, fontWeight:700, color:C.sub, textTransform:"uppercase", letterSpacing:".07em" }}>{label}</label>}
     {children}
   </div>;
 }
@@ -276,7 +276,7 @@ function ProgressBar({ value, max, color=C.primary, height=8 }) {
   return <div style={{ background:C.border, borderRadius:999, height, overflow:"hidden" }}><div style={{ width:`${p}%`, height:"100%", background:color, borderRadius:999, transition:"width .5s" }} /></div>;
 }
 function Empty({ msg }) { return <p style={{ color:C.muted, textAlign:"center", padding:"28px 0", margin:0, fontSize:14 }}>{msg}</p>; }
-function Badge({ children, color=C.primary }) { return <span style={{ fontSize:11, fontWeight:700, background:`color-mix(in srgb, ${color} 14%, transparent)`, color, borderRadius:20, padding:"3px 10px" }}>{children}</span>; }
+function Badge({ children, color=C.primary }) { return <span style={{ fontSize:12, fontWeight:700, background:`color-mix(in srgb, ${color} 14%, transparent)`, color, borderRadius:20, padding:"3px 10px" }}>{children}</span>; }
 
 // ─── CONFIRM DIALOG ───────────────────────────────────────────────────────────
 function ConfirmDialog({ msg, detail, onOk, onCancel }) {
@@ -292,7 +292,7 @@ function ConfirmDialog({ msg, detail, onOk, onCancel }) {
                       margin:"0 auto 14px", color:C.danger, fontSize:22 }}>{UI.trash}</div>
         <div style={{ fontSize:16, fontWeight:800, color:C.text, marginBottom:6 }}>Confirmar exclusão</div>
         <div style={{ fontSize:13, color:C.sub, marginBottom: detail ? 4 : 22 }}>{msg}</div>
-        {detail && <div style={{ fontSize:11, color:C.muted, marginBottom:22 }}>{detail}</div>}
+        {detail && <div style={{ fontSize:12, color:C.muted, marginBottom:22 }}>{detail}</div>}
         <div style={{ display:"flex", gap:10 }}>
           <Btn variant="ghost" onClick={onCancel} style={{ flex:1 }}>Cancelar</Btn>
           <Btn onClick={onOk} style={{ flex:1, background:C.danger, borderColor:C.danger }}>Excluir</Btn>
@@ -625,14 +625,14 @@ export default function Dashboard() {
             </button>
             <div style={{ minWidth:0 }}>
               <div style={{ fontWeight:900, fontSize:16, lineHeight:1.2, whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis" }}>{household?.name || "Finanças da Casa"}</div>
-              <div style={{ opacity:.6, fontSize:11, whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis" }}>{memberA} & {memberB}</div>
+              <div style={{ opacity:.6, fontSize:12, whiteSpace:"nowrap", overflow:"hidden", textOverflow:"ellipsis" }}>{memberA} & {memberB}</div>
             </div>
           </div>
           {/* Navegador de mês */}
           <div style={{ display:"flex", alignItems:"center", gap:6, background:"rgba(255,255,255,.13)", borderRadius:12, padding:"7px 12px" }}>
-            <button onClick={()=>navMonth(-1)} style={{ background:"none", border:"none", color:"#fff", fontSize:20, cursor:"pointer", lineHeight:1, padding:0 }}>‹</button>
+            <button onClick={()=>navMonth(-1)} style={{ background:"none", border:"none", color:"#fff", fontSize:20, cursor:"pointer", lineHeight:1, padding:"12px 14px", margin:"-12px -8px" }} aria-label="Mês anterior">‹</button>
             <span style={{ fontWeight:700, fontSize:13, minWidth:96, textAlign:"center", whiteSpace:"nowrap" }}>{MONTHS_FULL[month]} {year}</span>
-            <button onClick={()=>navMonth( 1)} style={{ background:"none", border:"none", color:"#fff", fontSize:20, cursor:"pointer", lineHeight:1, padding:0 }}>›</button>
+            <button onClick={()=>navMonth( 1)} style={{ background:"none", border:"none", color:"#fff", fontSize:20, cursor:"pointer", lineHeight:1, padding:"12px 14px", margin:"-12px -8px" }} aria-label="Próximo mês">›</button>
           </div>
         </div>
       </div>
@@ -699,7 +699,7 @@ function NavDrawer({ open, onClose, tab, setTab, tabs, household, memberA, membe
                 {(memberB?.[0]||"?").toUpperCase()}
               </div>
             </div>
-            <button onClick={onClose} style={{ background:"rgba(255,255,255,.15)", border:"none", borderRadius:8, width:34, height:34, color:"#fff", cursor:"pointer", fontSize:18, fontFamily:"inherit" }}>✕</button>
+            <button onClick={onClose} style={{ background:"rgba(255,255,255,.15)", border:"none", borderRadius:8, width:44, height:44, color:"#fff", cursor:"pointer", fontSize:18, fontFamily:"inherit" }}>✕</button>
           </div>
           <div style={{ fontWeight:900, fontSize:17 }}>{household?.name || "Finanças da Casa"}</div>
           <div style={{ fontSize:12, opacity:.75, marginTop:2 }}>
@@ -830,15 +830,15 @@ function DashTab({ memberA, memberB, salA, salB, fixA, fixB, varA, varB, cardA, 
         <span style={{ display:"inline-block", fontSize:12, fontWeight:700, padding:"4px 10px", borderRadius:999, background:saldo>=0?"rgba(52,211,153,.24)":"rgba(248,113,113,.30)" }}>{saldo>=0?"Livre para poupança":"Gastos acima da renda"}</span>
         <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:10, marginTop:16 }}>
           <div onClick={()=>setTab("renda")} style={{ background:"rgba(255,255,255,.12)", borderRadius:14, padding:"10px 12px", cursor:"pointer" }}>
-            <div style={{ fontSize:11, fontWeight:700, opacity:.75, textTransform:"uppercase", letterSpacing:".05em" }}>Renda</div>
+            <div style={{ fontSize:12, fontWeight:700, opacity:.75, textTransform:"uppercase", letterSpacing:".05em" }}>Renda</div>
             <div style={{ fontSize:17, fontWeight:800, marginTop:2 }}>{fmt(totalIncome)}</div>
           </div>
           <div onClick={()=>setTab("contas")} style={{ background:"rgba(255,255,255,.12)", borderRadius:14, padding:"10px 12px", cursor:"pointer" }}>
-            <div style={{ fontSize:11, fontWeight:700, opacity:.75, textTransform:"uppercase", letterSpacing:".05em" }}>Gastos</div>
+            <div style={{ fontSize:12, fontWeight:700, opacity:.75, textTransform:"uppercase", letterSpacing:".05em" }}>Gastos</div>
             <div style={{ fontSize:17, fontWeight:800, marginTop:2 }}>{fmt(houseTotal)}</div>
           </div>
         </div>
-        <div style={{ fontSize:11, opacity:.7, marginTop:10 }}>Contas {fmt(mb.fixed+mb.cardD+mb.debts)} + variáveis {fmt(mb.varD)}</div>
+        <div style={{ fontSize:12, opacity:.7, marginTop:10 }}>Contas {fmt(mb.fixed+mb.cardD+mb.debts)} + variáveis {fmt(mb.varD)}</div>
       </div>
 
       {/* Cards de resumo — clicáveis */}
@@ -853,9 +853,9 @@ function DashTab({ memberA, memberB, salA, salB, fixA, fixB, varA, varB, cardA, 
             onPointerLeave={e=>{ e.currentTarget.style.transform=""; }}
           >
             <div style={{ marginBottom:8, display:"flex", alignItems:"center", opacity:.85 }}>{icon}</div>
-            <div style={{ fontSize:11, color:C.sub, fontWeight:700, textTransform:"uppercase", marginBottom:4 }}>{title}</div>
+            <div style={{ fontSize:12, color:C.sub, fontWeight:700, textTransform:"uppercase", marginBottom:4 }}>{title}</div>
             <div style={{ fontSize:21, fontWeight:900, color:c, marginBottom:2 }}>{value}</div>
-            <div style={{ fontSize:11, color:C.muted }}>{sub}</div>
+            <div style={{ fontSize:12, color:C.muted }}>{sub}</div>
             {toTab && <div style={{ position:"absolute", top:12, right:14, color:C.muted, fontSize:16, opacity:.4 }}>›</div>}
           </div>
         ))}
@@ -886,7 +886,7 @@ function DashTab({ memberA, memberB, salA, salB, fixA, fixB, varA, varB, cardA, 
           <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr", gap:8 }}>
             {[["Fixas",fmt(fixA+fixB),C.text],["Variáveis",fmt(varA+varB+cardA+cardB),C.text],["Disponível",fmt(totalIncome-(totA+totB)),(totalIncome-(totA+totB))>=0?C.success:C.danger]].map(([l,v,c])=>(
               <div key={l} style={{ background:C.soft, borderRadius:10, padding:"8px 10px" }}>
-                <div style={{ fontSize:10, color:C.muted, fontWeight:700, textTransform:"uppercase", marginBottom:2 }}>{l}</div>
+                <div style={{ fontSize:12, color:C.muted, fontWeight:700, textTransform:"uppercase", marginBottom:2 }}>{l}</div>
                 <div style={{ fontSize:13, fontWeight:800, color:c }}>{v}</div>
               </div>
             ))}
@@ -931,7 +931,7 @@ function DashTab({ memberA, memberB, salA, salB, fixA, fixB, varA, varB, cardA, 
               <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr", gap:8 }}>
                 {[["Fixas",fmt(p.fix),C.text],["Variáveis",fmt(p.vari),C.text],["Disponível",fmt(avail),avail>=0?C.success:C.danger]].map(([l,v,c])=>(
                   <div key={l} style={{ background:C.soft, borderRadius:10, padding:"8px 10px" }}>
-                    <div style={{ fontSize:10, color:C.muted, fontWeight:700, textTransform:"uppercase", marginBottom:2 }}>{l}</div>
+                    <div style={{ fontSize:12, color:C.muted, fontWeight:700, textTransform:"uppercase", marginBottom:2 }}>{l}</div>
                     <div style={{ fontSize:13, fontWeight:800, color:c }}>{v}</div>
                   </div>
                 ))}
@@ -977,7 +977,7 @@ function DashTab({ memberA, memberB, salA, salB, fixA, fixB, varA, varB, cardA, 
                 margin={{ top:5, right:10, left:0, bottom:5 }}
               >
                 <XAxis dataKey="name" tick={{fontSize:13, fill:C.sub}}/>
-                <YAxis tickFormatter={v=>HIDE_VALUES?"":(v>=1000?`${(v/1000).toFixed(0)}k`:v)} tick={{fontSize:11, fill:C.sub}} width={36}/>
+                <YAxis tickFormatter={v=>HIDE_VALUES?"":(v>=1000?`${(v/1000).toFixed(0)}k`:v)} tick={{fontSize:12, fill:C.sub}} width={36}/>
                 <Tooltip
                   formatter={v=>fmt(v)}
                   allowEscapeViewBox={{ x:false, y:true }}
@@ -997,7 +997,7 @@ function DashTab({ memberA, memberB, salA, salB, fixA, fixB, varA, varB, cardA, 
         <Card>
           <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:4 }}>
             <STitle style={{ margin:0 }}>Fluxo Mensal</STitle>
-            <span style={{ fontSize:11, color:C.muted }}>últimos 6 meses</span>
+            <span style={{ fontSize:12, color:C.muted }}>últimos 6 meses</span>
           </div>
           {/* Saldo líquido do mês atual destacado */}
           {(() => {
@@ -1011,7 +1011,7 @@ function DashTab({ memberA, memberB, salA, salB, fixA, fixB, varA, varB, cardA, 
                   { label:"Saldo", val:cur.saldo, c:ok?C.success:C.danger },
                 ].map(({ label, val, c }) => (
                   <div key={label} style={{ flex:1, background:C.soft, borderRadius:10, padding:"8px 10px" }}>
-                    <div style={{ fontSize:10, color:C.muted, fontWeight:700, textTransform:"uppercase", marginBottom:2 }}>{label}</div>
+                    <div style={{ fontSize:12, color:C.muted, fontWeight:700, textTransform:"uppercase", marginBottom:2 }}>{label}</div>
                     <div style={{ fontSize:13, fontWeight:800, color:c }}>{fmt(val)}</div>
                   </div>
                 ))}
@@ -1020,14 +1020,14 @@ function DashTab({ memberA, memberB, salA, salB, fixA, fixB, varA, varB, cardA, 
           })()}
           <ResponsiveContainer width="100%" height={200}>
             <BarChart data={flowData} margin={{ top:4, right:4, left:0, bottom:4 }} barCategoryGap="28%">
-              <XAxis dataKey="name" tick={{ fontSize:11, fill:C.sub }} />
-              <YAxis tickFormatter={v => HIDE_VALUES ? "" : (v >= 1000 ? `${(v/1000).toFixed(0)}k` : v)} tick={{ fontSize:10, fill:C.sub }} width={32} />
+              <XAxis dataKey="name" tick={{ fontSize:12, fill:C.sub }} />
+              <YAxis tickFormatter={v => HIDE_VALUES ? "" : (v >= 1000 ? `${(v/1000).toFixed(0)}k` : v)} tick={{ fontSize:12, fill:C.sub }} width={32} />
               <Tooltip
                 formatter={(v, name) => [fmt(v), name]}
                 allowEscapeViewBox={{ x:false, y:true }}
                 wrapperStyle={{ zIndex:10 }}
               />
-              <Legend wrapperStyle={{ fontSize:11 }} />
+              <Legend wrapperStyle={{ fontSize:12 }} />
               <Bar dataKey="Receita"  fill="#10b981" radius={[5,5,0,0]} />
               <Bar dataKey="Despesas" fill="#ef4444" radius={[5,5,0,0]} />
             </BarChart>
@@ -1127,9 +1127,9 @@ function MemberIncomeSection({ member, income, month, year }) {
           <h2 style={{ margin:0, fontSize:16, fontWeight:800, color:C.text }}>{member}</h2>
         </div>
         <div style={{ textAlign:"right" }}>
-          <div style={{ fontSize:11, color:C.sub, fontWeight:700, textTransform:"uppercase" }}>Recebido</div>
+          <div style={{ fontSize:12, color:C.sub, fontWeight:700, textTransform:"uppercase" }}>Recebido</div>
           <div style={{ fontSize:20, fontWeight:900, color:C.primary }}>{fmt(received)}</div>
-          {pending>0&&<div style={{ fontSize:11, color:C.warn, marginTop:2 }}>{fmt(pending)} pendente</div>}
+          {pending>0&&<div style={{ fontSize:12, color:C.warn, marginTop:2 }}>{fmt(pending)} pendente</div>}
         </div>
       </div>
 
@@ -1188,7 +1188,7 @@ function MemberIncomeSection({ member, income, month, year }) {
                   <span style={{ fontSize:12, fontWeight:700, color:C.sub, background:C.pLight, borderRadius:6, padding:"2px 5px" }}>{SRC_ICON[s.source_type]||"···"}</span>
                   <div style={{ flex:1 }}>
                     <div style={{ fontWeight:700, fontSize:13 }}>{s.source_name}</div>
-                    <div style={{ fontSize:11, color:C.muted }}>
+                    <div style={{ fontSize:12, color:C.muted }}>
                       {isCLT
                         ? recv ? `Recebido em ${s.received_date} · ${fmt(s.received_amount)}` : `Esperado: ${fmt(s.expected_amount)}`
                         : `${s.received_date} · ${fmt(s.received_amount)}`
@@ -1201,9 +1201,9 @@ function MemberIncomeSection({ member, income, month, year }) {
                       : <Badge color={C.warn}>Pendente</Badge>
                     )}
                     {isCLT&&!recv&&(
-                      <Btn onClick={()=>{ setMarking(s.id); setMarkAmt(String(s.expected_amount||"")); }} style={{ fontSize:11, padding:"5px 10px" }}>✓ Confirmar</Btn>
+                      <Btn onClick={()=>{ setMarking(s.id); setMarkAmt(String(s.expected_amount||"")); }} style={{ fontSize:12, padding:"5px 10px" }}>✓ Confirmar</Btn>
                     )}
-                    <button onClick={()=>askConfirm(`Excluir receita "${s.source_name||SRC_ICON[s.source_type]||"sem nome"}"?`, ()=>income.remove(s.id))} style={{ background:"none", border:`1.5px solid ${C.dLight}`, borderRadius:8, width:28, height:28, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}>{UI.trash}</button>
+                    <button onClick={()=>askConfirm(`Excluir receita "${s.source_name||SRC_ICON[s.source_type]||"sem nome"}"?`, ()=>income.remove(s.id))} style={{ background:"none", border:`1.5px solid ${C.dLight}`, borderRadius:8, width:44, height:44, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}>{UI.trash}</button>
                   </div>
                 </div>
                 {isM&&(
@@ -1310,7 +1310,7 @@ function FixasTab({ bills, billPay, memberA, memberB, sh }) {
         <div style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:12 }}>
           {[["Casa",fmt(tCasa),C.text],[`${memberA}`,fmt(tA),C.primary],[`${memberB}`,fmt(tB),C.success]].map(([l,v,c])=>(
             <Card key={l} style={{ textAlign:"center", padding:"14px 16px" }}>
-              <div style={{ fontSize:11, color:C.sub, fontWeight:700, textTransform:"uppercase", marginBottom:4 }}>{l}</div>
+              <div style={{ fontSize:12, color:C.sub, fontWeight:700, textTransform:"uppercase", marginBottom:4 }}>{l}</div>
               <div style={{ fontSize:20, fontWeight:900, color:c }}>{v}</div>
             </Card>
           ))}
@@ -1330,11 +1330,11 @@ function FixasTab({ bills, billPay, memberA, memberB, sh }) {
                   <div style={{ flex:1, fontWeight:700, fontSize:14, lineHeight:1.3 }}>
                     {b.name} {off&&<Badge color={C.muted}>pausada</Badge>}
                   </div>
-                  <div style={{ flexShrink:0, textAlign:"right" }}><div style={{ fontWeight:900, fontSize:15, color:C.text }}>{fmt(b.amount)}</div>{b.is_variable&&<div style={{ fontSize:10, fontWeight:700, color:C.warn }}>estimado</div>}</div>
+                  <div style={{ flexShrink:0, textAlign:"right" }}><div style={{ fontWeight:900, fontSize:15, color:C.text }}>{fmt(b.amount)}</div>{b.is_variable&&<div style={{ fontSize:12, fontWeight:700, color:C.warn }}>estimado</div>}</div>
                 </div>
                 {/* Linha 2: detalhes + botões */}
                 <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", paddingLeft:30 }}>
-                  <div style={{ fontSize:11, color:C.muted, flex:1, paddingRight:8 }}>
+                  <div style={{ fontSize:12, color:C.muted, flex:1, paddingRight:8 }}>
                     {b.split_type==="half"
                       ? `V: ${fmt(s[memberA])} · H: ${fmt(s[memberB])}`
                       : b.split_type==="percent"
@@ -1343,9 +1343,9 @@ function FixasTab({ bills, billPay, memberA, memberB, sh }) {
                     {b.due_day&&` · dia ${b.due_day}`}
                   </div>
                   <div style={{ display:"flex", gap:6, flexShrink:0 }}>
-                    <button onClick={()=>toggle(b.id)} title={off?"Ativar":"Pausar"} style={{ background:"none", border:`1.5px solid ${C.border}`, borderRadius:8, width:34, height:34, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}>{off?UI.play:UI.pause}</button>
-                    <button onClick={()=>edit(b)} style={{ background:"none", border:`1.5px solid ${C.border}`, borderRadius:8, width:34, height:34, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}>{UI.edit}</button>
-                    <button onClick={()=>del(b.id, b.name)} style={{ background:"none", border:`1.5px solid ${C.dLight}`, borderRadius:8, width:34, height:34, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}>{UI.trash}</button>
+                    <button onClick={()=>toggle(b.id)} title={off?"Ativar":"Pausar"} style={{ background:"none", border:`1.5px solid ${C.border}`, borderRadius:8, width:44, height:44, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}>{off?UI.play:UI.pause}</button>
+                    <button onClick={()=>edit(b)} style={{ background:"none", border:`1.5px solid ${C.border}`, borderRadius:8, width:44, height:44, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}>{UI.edit}</button>
+                    <button onClick={()=>del(b.id, b.name)} style={{ background:"none", border:`1.5px solid ${C.dLight}`, borderRadius:8, width:44, height:44, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}>{UI.trash}</button>
                   </div>
                 </div>
               </div>;
@@ -1395,8 +1395,8 @@ function LancTab({ exps, memberA, memberB, month, year, mExp }) {
 
       {mExp.length>0&&(
         <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12 }}>
-          <Card style={{ textAlign:"center", padding:"14px 16px" }}><div style={{ fontSize:11, color:C.sub, fontWeight:700, textTransform:"uppercase", marginBottom:4 }}>Em Dinheiro/Débito</div><div style={{ fontSize:20, fontWeight:900, color:C.danger }}>{fmt(sumCash)}</div></Card>
-          <Card style={{ textAlign:"center", padding:"14px 16px" }}><div style={{ fontSize:11, color:C.sub, fontWeight:700, textTransform:"uppercase", marginBottom:4 }}>Via Ticket</div><div style={{ fontSize:20, fontWeight:900, color:C.muted }}>{fmt(sumTicket)}</div></Card>
+          <Card style={{ textAlign:"center", padding:"14px 16px" }}><div style={{ fontSize:12, color:C.sub, fontWeight:700, textTransform:"uppercase", marginBottom:4 }}>Em Dinheiro/Débito</div><div style={{ fontSize:20, fontWeight:900, color:C.danger }}>{fmt(sumCash)}</div></Card>
+          <Card style={{ textAlign:"center", padding:"14px 16px" }}><div style={{ fontSize:12, color:C.sub, fontWeight:700, textTransform:"uppercase", marginBottom:4 }}>Via Ticket</div><div style={{ fontSize:20, fontWeight:900, color:C.muted }}>{fmt(sumTicket)}</div></Card>
         </div>
       )}
 
@@ -1409,11 +1409,11 @@ function LancTab({ exps, memberA, memberB, month, year, mExp }) {
               return <div key={e.id} style={{ display:"flex", alignItems:"center", gap:10, padding:"10px 13px", border:`1.5px solid ${C.border}`, borderRadius:12, background:isT?C.soft:C.card }}>
                 <span style={{ minWidth:26, display:"flex", alignItems:"center" }}><CatDot color={cat.color} size={16}/></span>
                 <div style={{ flex:1 }}>
-                  <div style={{ fontWeight:700, fontSize:13 }}>{e.description}{isT&&<span style={{ background:C.iLight,color:C.iText,fontSize:10,borderRadius:6,padding:"2px 6px",marginLeft:6 }}>ticket</span>}</div>
-                  <div style={{ fontSize:11, color:C.muted, marginTop:1 }}>{e.expense_date} · {splitText(e.split_type,e.split_member,e.split_pct,memberA,memberB)}</div>
+                  <div style={{ fontWeight:700, fontSize:13 }}>{e.description}{isT&&<span style={{ background:C.iLight,color:C.iText,fontSize:12,borderRadius:6,padding:"2px 6px",marginLeft:6 }}>ticket</span>}</div>
+                  <div style={{ fontSize:12, color:C.muted, marginTop:1 }}>{e.expense_date} · {splitText(e.split_type,e.split_member,e.split_pct,memberA,memberB)}</div>
                 </div>
                 <div style={{ fontWeight:800, color:isT?C.muted:C.text, minWidth:85, textAlign:"right" }}>{fmt(e.amount)}</div>
-                <button onClick={()=>askConfirm(`Excluir "${e.description}"?`, ()=>exps.remove(e.id))} style={{ background:"none", border:`1.5px solid ${C.dLight}`, borderRadius:8, width:30, height:30, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}>{UI.trash}</button>
+                <button onClick={()=>askConfirm(`Excluir "${e.description}"?`, ()=>exps.remove(e.id))} style={{ background:"none", border:`1.5px solid ${C.dLight}`, borderRadius:8, width:44, height:44, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}>{UI.trash}</button>
               </div>;
             })}
           </div>
@@ -1488,12 +1488,12 @@ function CartoesTab({ cards, txs, memberA, memberB, month, year, mTxs, mInst, in
                 <div onClick={()=>toggleCard(c.id)} style={{ padding:"11px 12px", cursor:"pointer" }}>
                   <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", marginBottom:2 }}>
                     <div style={{ fontWeight:800, fontSize:12, color:C.text, lineHeight:1.3 }}>{c.name}</div>
-                    <button onClick={e=>{e.stopPropagation();delCard(c.id,c.name);}} style={{ background:"none", border:"none", cursor:"pointer", color:C.muted, padding:0, lineHeight:1, display:"flex", alignItems:"center" }}>{UI.trash}</button>
+                    <button onClick={e=>{e.stopPropagation();delCard(c.id,c.name);}} style={{ background:"none", border:"none", cursor:"pointer", color:C.muted, padding:14, margin:-14, lineHeight:1, display:"flex", alignItems:"center" }}>{UI.trash}</button>
                   </div>
-                  <div style={{ fontSize:11, color:C.muted, marginBottom:6 }}>{c.bank} · {c.owner==="both"?"Ambos":c.owner}</div>
+                  <div style={{ fontSize:12, color:C.muted, marginBottom:6 }}>{c.bank} · {c.owner==="both"?"Ambos":c.owner}</div>
                   <div style={{ fontWeight:900, fontSize:15, color:uc, marginBottom:4 }}>{fmt(spent)}</div>
                   {lim>0&&<ProgressBar value={spent} max={lim} color={uc} height={4}/>}
-                  <div style={{ fontSize:10, color:C.muted, marginTop:4 }}>{isOpen?"Ocultar":"Detalhes"}</div>
+                  <div style={{ fontSize:12, color:C.muted, marginTop:4 }}>{isOpen?"Ocultar":"Detalhes"}</div>
                 </div>
                 {/* Detalhes expandidos */}
                 {isOpen&&(
@@ -1579,7 +1579,7 @@ function CartoesTab({ cards, txs, memberA, memberB, month, year, mTxs, mInst, in
                   <div style={{ display:"flex", alignItems:"center", gap:8 }}>
                     <span style={{ display:"flex", alignItems:"center", color:C.primary }}>{UI.card}</span>
                     <span style={{ fontWeight:800, fontSize:14, color:C.primary }}>{c.name}</span>
-                    <span style={{ fontSize:11, color:C.muted }}>({txs_c.length+inst_c.length} itens)</span>
+                    <span style={{ fontSize:12, color:C.muted }}>({txs_c.length+inst_c.length} itens)</span>
                   </div>
                   <div style={{ display:"flex", alignItems:"center", gap:8 }}>
                     <span style={{ fontWeight:800, fontSize:14, color:C.danger }}>{fmt(tot)}</span>
@@ -1594,10 +1594,10 @@ function CartoesTab({ cards, txs, memberA, memberB, month, year, mTxs, mInst, in
                         <CatDot color={cat.color} size={14}/>
                         <div style={{ flex:1 }}>
                           <div style={{ fontSize:13, fontWeight:700 }}>{t.description}</div>
-                          <div style={{ fontSize:11, color:C.muted }}>{t.transaction_date} · {splitText(t.split_type,t.split_member,t.split_pct,memberA,memberB)}</div>
+                          <div style={{ fontSize:12, color:C.muted }}>{t.transaction_date} · {splitText(t.split_type,t.split_member,t.split_pct,memberA,memberB)}</div>
                         </div>
                         <div style={{ fontWeight:800, fontSize:14 }}>{fmt(t.amount)}</div>
-                        <button onClick={()=>askConfirm(`Excluir "${t.description}"?`, ()=>txs.remove(t.id))} style={{ background:"none", border:`1.5px solid ${C.dLight}`, borderRadius:8, width:28, height:28, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}>{UI.trash}</button>
+                        <button onClick={()=>askConfirm(`Excluir "${t.description}"?`, ()=>txs.remove(t.id))} style={{ background:"none", border:`1.5px solid ${C.dLight}`, borderRadius:8, width:44, height:44, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}>{UI.trash}</button>
                       </div>;
                     })}
                     {inst_c.map(i=>{
@@ -1607,12 +1607,12 @@ function CartoesTab({ cards, txs, memberA, memberB, month, year, mTxs, mInst, in
                         <div style={{ flex:1 }}>
                           <div style={{ fontSize:13, fontWeight:700 }}>
                             {i.plan?.description}
-                            <span style={{ fontSize:10, background:C.primary, color:C.onPrimary, borderRadius:6, padding:"2px 6px", marginLeft:6 }}>{i.installment_number}/{i.total_installments}</span>
+                            <span style={{ fontSize:12, background:C.primary, color:C.onPrimary, borderRadius:6, padding:"2px 6px", marginLeft:6 }}>{i.installment_number}/{i.total_installments}</span>
                           </div>
-                          <div style={{ fontSize:11, color:C.muted }}>Parcela · {splitText(i.plan?.split_type,i.plan?.split_member,i.plan?.split_pct,memberA,memberB)}</div>
+                          <div style={{ fontSize:12, color:C.muted }}>Parcela · {splitText(i.plan?.split_type,i.plan?.split_member,i.plan?.split_pct,memberA,memberB)}</div>
                         </div>
                         <div style={{ fontWeight:800, fontSize:14, marginRight:4 }}>{fmt(i.amount)}</div>
-                        <button onClick={()=>askConfirm(`Cancelar parcelamento "${i.plan?.description}"?`, ()=>instHook.cancelPlan(i.plan_id), "As parcelas futuras serão removidas.")} style={{ background:"none", border:`1.5px solid ${C.pBorder}`, borderRadius:8, width:28, height:28, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>{UI.trash}</button>
+                        <button onClick={()=>askConfirm(`Cancelar parcelamento "${i.plan?.description}"?`, ()=>instHook.cancelPlan(i.plan_id), "As parcelas futuras serão removidas.")} style={{ background:"none", border:`1.5px solid ${C.pBorder}`, borderRadius:8, width:44, height:44, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>{UI.trash}</button>
                       </div>;
                     })}
                   </div>
@@ -1643,12 +1643,12 @@ function CartoesTab({ cards, txs, memberA, memberB, month, year, mTxs, mInst, in
                   <span style={{ display:"flex", alignItems:"center" }}><CatDot color={cat.color} size={16}/></span>
                   <div style={{ flex:1 }}>
                     <div style={{ fontWeight:700, fontSize:14 }}>{p.description}</div>
-                    <div style={{ fontSize:11, color:C.muted, marginBottom:4 }}>
+                    <div style={{ fontSize:12, color:C.muted, marginBottom:4 }}>
                       {cards.data.find(c=>c.id===p.card_id)?.name} · {paid_c}/{p.total_installments} pagas · {remaining} restantes
                     </div>
                     <ProgressBar value={paid_c} max={p.total_installments} color={C.primary} height={5}/>
                   </div>
-                  <button onClick={()=>askConfirm(`Cancelar parcelamento "${p.description}"?`, ()=>instHook.cancelPlan(p.id), "As parcelas futuras serão removidas.")} style={{ background:"none", border:`1.5px solid ${C.dLight}`, borderRadius:8, width:30, height:30, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}>{UI.trash}</button>
+                  <button onClick={()=>askConfirm(`Cancelar parcelamento "${p.description}"?`, ()=>instHook.cancelPlan(p.id), "As parcelas futuras serão removidas.")} style={{ background:"none", border:`1.5px solid ${C.dLight}`, borderRadius:8, width:44, height:44, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}>{UI.trash}</button>
                 </div>
               );
             })}
@@ -1706,7 +1706,7 @@ function MetasTab({ goals, active, mExp, month, year }) {
           <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:10 }}>
             {[["3 meses\n(mínimo)",est*3],["6 meses\n(ideal)",est*6]].map(([l,v])=>(
               <div key={l} style={{ background:"rgba(255,255,255,.15)", borderRadius:14, padding:"14px 12px", textAlign:"center" }}>
-                <div style={{ fontSize:10, opacity:.8, fontWeight:700, textTransform:"uppercase", letterSpacing:".05em", marginBottom:6, whiteSpace:"pre-line", lineHeight:1.3 }}>{l}</div>
+                <div style={{ fontSize:12, opacity:.8, fontWeight:700, textTransform:"uppercase", letterSpacing:".05em", marginBottom:6, whiteSpace:"pre-line", lineHeight:1.3 }}>{l}</div>
                 <div style={{ fontSize:20, fontWeight:900, letterSpacing:"-.02em" }}>{fmt(v)}</div>
               </div>
             ))}
@@ -1739,7 +1739,7 @@ function MetasTab({ goals, active, mExp, month, year }) {
                 {g.deadline&&<div style={{ fontSize:12, color:dc, fontWeight:600 }}>{daysLeft!==null&&(daysLeft>0?`${daysLeft} dias`:daysLeft===0?"Hoje!":"Vencido")} — {new Date(g.deadline).toLocaleDateString("pt-BR")}</div>}
               </div>
             </div>
-            <button onClick={()=>askConfirm(`Excluir meta "${g.name}"?`, ()=>goals.remove(g.id))} style={{ background:"none", border:`1.5px solid ${C.dLight}`, borderRadius:8, width:30, height:30, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}>{UI.trash}</button>
+            <button onClick={()=>askConfirm(`Excluir meta "${g.name}"?`, ()=>goals.remove(g.id))} style={{ background:"none", border:`1.5px solid ${C.dLight}`, borderRadius:8, width:44, height:44, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}>{UI.trash}</button>
           </div>
           <div style={{ display:"flex", justifyContent:"space-between", fontSize:13, marginBottom:8 }}>
             <span>Guardado: <strong style={{ color:C.primary }}>{fmt(cur)}</strong></span>
@@ -1790,10 +1790,10 @@ function BillItem({ b, marking, setMarking, interest, setInterest, confirmMark, 
   return (
     <div style={{ border:`1.5px solid ${borderColor}`, background:st.bg, borderRadius:14, padding:"12px 14px" }}>
       <div style={{ display:"flex", alignItems:"center", gap:10 }}>
-        <span style={{ fontSize:11, fontWeight:700, color:C.sub, background:C.pLight, borderRadius:6, padding:"2px 5px", flexShrink:0 }}>{SRC_ICON[b.source_type]||"···"}</span>
+        <span style={{ fontSize:12, fontWeight:700, color:C.sub, background:C.pLight, borderRadius:6, padding:"2px 5px", flexShrink:0 }}>{SRC_ICON[b.source_type]||"···"}</span>
         <div style={{ flex:1, minWidth:0 }}>
           <div style={{ fontWeight:700, fontSize:14 }}>{b.name}</div>
-          <div style={{ fontSize:11, color:C.sub, marginTop:1 }}>
+          <div style={{ fontSize:12, color:C.sub, marginTop:1 }}>
             {dueLabel}
             {b.status==="paid_late"&&b.interest_amount>0&&<span style={{ color:C.danger, fontWeight:600 }}> · Juros: {fmt(b.interest_amount)}</span>}
             {b.status!=="pending"&&b.expected_amount!=null&&Math.abs(b.amount-Number(b.expected_amount))>=0.005&&(()=>{ const d=b.amount-Number(b.expected_amount); return <span style={{ color:d>0?C.danger:C.success, fontWeight:600 }}> · {d>0?"+":"−"}{fmt(Math.abs(d))} vs previsto</span>; })()}
@@ -1801,13 +1801,13 @@ function BillItem({ b, marking, setMarking, interest, setInterest, confirmMark, 
         </div>
         <div style={{ textAlign:"right", minWidth:90 }}>
           <div style={{ fontWeight:900, fontSize:15 }}>{b.amount?fmt(b.amount):"—"}</div>
-          <div style={{ fontSize:10, fontWeight:700, color:st.color }}>{st.label}{b.isVariable&&b.status==="pending"?" · estimado":""}</div>
+          <div style={{ fontSize:12, fontWeight:700, color:st.color }}>{st.label}{b.isVariable&&b.status==="pending"?" · estimado":""}</div>
         </div>
       </div>
       {b.status==="pending"&&!isM&&(
         <div style={{ display:"flex", gap:8, marginTop:10 }}>
-          <Btn onClick={()=>setMarking({id:b.id,mode:"paid",real:b.isVariable?String(b.amount):null})} style={{ flex:1, padding:"8px 0", fontSize:13 }}>Marcar pago</Btn>
-          <Btn onClick={()=>setMarking({id:b.id,mode:"paid_late",real:b.isVariable?String(b.amount):null})} variant="ghost" style={{ flex:1, padding:"8px 0", fontSize:13, color:C.warn, borderColor:C.warn }}>Com atraso</Btn>
+          <Btn onClick={()=>setMarking({id:b.id,mode:"paid",real:b.isVariable?String(b.amount):null})} style={{ flex:1, padding:"12px 0", minHeight:44, fontSize:14 }}>Marcar pago</Btn>
+          <Btn onClick={()=>setMarking({id:b.id,mode:"paid_late",real:b.isVariable?String(b.amount):null})} variant="ghost" style={{ flex:1, padding:"12px 0", minHeight:44, fontSize:14, color:C.warn, borderColor:C.warn }}>Com atraso</Btn>
         </div>
       )}
       {isM&&(
@@ -1816,13 +1816,13 @@ function BillItem({ b, marking, setMarking, interest, setInterest, confirmMark, 
           {marking.mode==="paid_late"&&<Field label="Juros pagos (R$)" span={2}><CurrencyInput value={interest} onChange={setInterest} placeholder="0,00" style={{ marginBottom:10 }}/></Field>}
           {markErr && <div style={{ color:C.dText, background:C.dSoft, border:`1.5px solid ${C.dBorder}`, borderRadius:8, padding:"8px 10px", fontSize:12, fontWeight:600, marginBottom:10 }}>{markErr}</div>}
           <div style={{ display:"flex", gap:8 }}>
-            <Btn onClick={confirmMark} style={{ flex:1, padding:"8px 0", fontSize:13 }}>{marking.mode==="paid"?"Confirmar pago":"Confirmar atraso"}</Btn>
+            <Btn onClick={confirmMark} style={{ flex:1, padding:"12px 0", minHeight:44, fontSize:14 }}>{marking.mode==="paid"?"Confirmar pago":"Confirmar atraso"}</Btn>
             <Btn variant="ghost" onClick={()=>{setMarking(null);setInterest("");}} style={{ padding:"8px 14px", fontSize:13 }}>Cancelar</Btn>
           </div>
         </div>
       )}
-      {b.status!=="pending"&&<button onClick={()=>billPay.markPending(b.id)} style={{ background:"none", border:"none", color:C.muted, fontSize:11, cursor:"pointer", marginTop:6, textDecoration:"underline", fontFamily:"inherit" }}>Desfazer pagamento</button>}
-      {b.source_type==="manual"&&<button onClick={()=>askConfirm(`Remover "${b.name}"?`, ()=>billPay.remove(b.id))} style={{ background:"none", border:"none", color:C.muted, fontSize:11, cursor:"pointer", marginTop:4, textDecoration:"underline", fontFamily:"inherit", display:"block" }}>Remover</button>}
+      {b.status!=="pending"&&<button onClick={()=>billPay.markPending(b.id)} style={{ background:"none", border:"none", color:C.sub, fontSize:12, cursor:"pointer", marginTop:6, padding:"12px 6px", textDecoration:"underline", fontFamily:"inherit" }}>Desfazer pagamento</button>}
+      {b.source_type==="manual"&&<button onClick={()=>askConfirm(`Remover "${b.name}"?`, ()=>billPay.remove(b.id))} style={{ background:"none", border:"none", color:C.muted, fontSize:12, cursor:"pointer", marginTop:4, textDecoration:"underline", fontFamily:"inherit", display:"block" }}>Remover</button>}
       {confirmEl}
     </div>
   );
@@ -1904,8 +1904,8 @@ function ContasTab({ billPay, bills, cards, txs, month, year, mTxs, mInst }) {
     <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginTop:4, marginBottom:6 }}>
       <div style={{ display:"flex", alignItems:"center", gap:6 }}>
         <div style={{ width:8, height:8, borderRadius:"50%", background:color, flexShrink:0 }}/>
-        <span style={{ fontSize:11, fontWeight:700, color, textTransform:"uppercase", letterSpacing:".06em" }}>{label}</span>
-        <span style={{ fontSize:11, color:C.muted }}>({count})</span>
+        <span style={{ fontSize:12, fontWeight:700, color, textTransform:"uppercase", letterSpacing:".06em" }}>{label}</span>
+        <span style={{ fontSize:12, color:C.muted }}>({count})</span>
       </div>
       {total > 0 && <span style={{ fontSize:12, fontWeight:700, color }}>{fmt(total)}</span>}
     </div>
@@ -1920,20 +1920,20 @@ function ContasTab({ billPay, bills, cards, txs, month, year, mTxs, mInst }) {
       {/* Resumo do mês */}
       <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12 }}>
         <Card style={{ borderTop:`4px solid ${C.primary}`, padding:"14px 16px" }}>
-          <div style={{ fontSize:11, color:C.sub, fontWeight:700, textTransform:"uppercase", marginBottom:4 }}>Total esperado</div>
+          <div style={{ fontSize:12, color:C.sub, fontWeight:700, textTransform:"uppercase", marginBottom:4 }}>Total esperado</div>
           <div style={{ fontSize:20, fontWeight:900, color:C.primary }}>{fmt(totalEsperado)}</div>
-          {Math.abs(variacao)>=0.005&&<div style={{ fontSize:11, color:C.sub, marginTop:2 }}>Previsto {fmt(totalPrevisto)} · <span style={{ color:variacao>0?C.danger:C.success, fontWeight:700 }}>{variacao>0?"+":"−"}{fmt(Math.abs(variacao))}</span></div>}
+          {Math.abs(variacao)>=0.005&&<div style={{ fontSize:12, color:C.sub, marginTop:2 }}>Previsto {fmt(totalPrevisto)} · <span style={{ color:variacao>0?C.danger:C.success, fontWeight:700 }}>{variacao>0?"+":"−"}{fmt(Math.abs(variacao))}</span></div>}
         </Card>
         <Card style={{ borderTop:`4px solid ${C.success}`, padding:"14px 16px" }}>
-          <div style={{ fontSize:11, color:C.sub, fontWeight:700, textTransform:"uppercase", marginBottom:4 }}>Já pago</div>
+          <div style={{ fontSize:12, color:C.sub, fontWeight:700, textTransform:"uppercase", marginBottom:4 }}>Já pago</div>
           <div style={{ fontSize:20, fontWeight:900, color:C.success }}>{fmt(totalPago)}</div>
         </Card>
         <Card style={{ borderTop:`4px solid ${C.warn}`, padding:"14px 16px" }}>
-          <div style={{ fontSize:11, color:C.sub, fontWeight:700, textTransform:"uppercase", marginBottom:4 }}>Pendente</div>
+          <div style={{ fontSize:12, color:C.sub, fontWeight:700, textTransform:"uppercase", marginBottom:4 }}>Pendente</div>
           <div style={{ fontSize:20, fontWeight:900, color:C.warn }}>{fmt(totalPendente)}</div>
         </Card>
         <Card style={{ borderTop:`4px solid ${C.danger}`, padding:"14px 16px" }}>
-          <div style={{ fontSize:11, color:C.sub, fontWeight:700, textTransform:"uppercase", marginBottom:4 }}>Juros pagos</div>
+          <div style={{ fontSize:12, color:C.sub, fontWeight:700, textTransform:"uppercase", marginBottom:4 }}>Juros pagos</div>
           <div style={{ fontSize:20, fontWeight:900, color:totalJuros>0?C.danger:C.muted }}>{fmt(totalJuros)}</div>
         </Card>
       </div>
@@ -1976,8 +1976,8 @@ function ContasTab({ billPay, bills, cards, txs, month, year, mTxs, mInst }) {
                   style={{ display:"flex", alignItems:"center", justifyContent:"space-between", background:"none", border:"none", cursor:"pointer", fontFamily:"inherit", width:"100%", padding:"4px 0", marginTop:4 }}>
                   <div style={{ display:"flex", alignItems:"center", gap:6 }}>
                     <div style={{ width:8, height:8, borderRadius:"50%", background:C.success }}/>
-                    <span style={{ fontSize:11, fontWeight:700, color:C.success, textTransform:"uppercase", letterSpacing:".06em" }}>Pagas</span>
-                    <span style={{ fontSize:11, color:C.muted }}>({pagas.length})</span>
+                    <span style={{ fontSize:12, fontWeight:700, color:C.success, textTransform:"uppercase", letterSpacing:".06em" }}>Pagas</span>
+                    <span style={{ fontSize:12, color:C.muted }}>({pagas.length})</span>
                   </div>
                   <div style={{ display:"flex", alignItems:"center", gap:8 }}>
                     <span style={{ fontSize:12, fontWeight:700, color:C.success }}>{fmt(totalPago)}</span>
@@ -1991,7 +1991,7 @@ function ContasTab({ billPay, bills, cards, txs, month, year, mTxs, mInst }) {
           </div>
         }
         {zeroBills.length>0&&(
-          <div style={{ marginTop:12, paddingTop:12, borderTop:`1px solid ${C.border}`, fontSize:11, color:C.muted, textAlign:"center" }}>
+          <div style={{ marginTop:12, paddingTop:12, borderTop:`1px solid ${C.border}`, fontSize:12, color:C.muted, textAlign:"center" }}>
             {zeroBills.length} fatura(s) zerada(s) oculta(s): {zeroBills.map(b=>b.name).join(", ")}
           </div>
         )}
@@ -2128,7 +2128,7 @@ function DiviTab({ debtHook, memberA, memberB }) {
           { label:"Já Quitado",        value:fmt(debtHook.totalOriginal-debtHook.totalBalance), color:C.success },
         ].map(({icon,label,value,color})=>(
           <Card key={label} style={{ borderTop:`4px solid ${color}`, padding:"14px 16px" }}>
-            <div style={{ fontSize:11, color:C.sub, fontWeight:700, textTransform:"uppercase", marginBottom:4 }}>{icon} {label}</div>
+            <div style={{ fontSize:12, color:C.sub, fontWeight:700, textTransform:"uppercase", marginBottom:4 }}>{icon} {label}</div>
             <div style={{ fontSize:20, fontWeight:900, color }}>{value}</div>
           </Card>
         ))}
@@ -2144,7 +2144,7 @@ function DiviTab({ debtHook, memberA, memberB }) {
             </span>
           </div>
           <ProgressBar value={debtHook.totalOriginal-debtHook.totalBalance} max={debtHook.totalOriginal} color={C.success} height={12}/>
-          <div style={{ display:"flex", justifyContent:"space-between", fontSize:11, color:C.muted, marginTop:6 }}>
+          <div style={{ display:"flex", justifyContent:"space-between", fontSize:12, color:C.muted, marginTop:6 }}>
             <span>Quitado: {fmt(debtHook.totalOriginal-debtHook.totalBalance)}</span>
             <span>Restante: {fmt(debtHook.totalBalance)}</span>
           </div>
@@ -2269,7 +2269,7 @@ function DiviTab({ debtHook, memberA, memberB }) {
                   <span style={{ display:"flex", alignItems:"center", color:C.danger }}><IS w={22} h={22} sw={1.8}><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></IS></span>
                   <div style={{ flex:1 }}>
                     <div style={{ fontWeight:900, fontSize:15 }}>{d.name}</div>
-                    <div style={{ fontSize:11, color:C.muted }}>
+                    <div style={{ fontSize:12, color:C.muted }}>
                       {d.creditor&&<>{d.creditor} · </>}{dt.label} · {d.split_type==="percent"?splitText("percent",d.split_member,d.split_pct,memberA,memberB):(d.member_name==="both"?"Ambos":d.member_name)}
                     </div>
                   </div>
@@ -2302,7 +2302,7 @@ function DiviTab({ debtHook, memberA, memberB }) {
                 </div>
 
                 {d.amortization_type!=="revolving"&&(
-                  <div style={{ fontSize:11, color:C.muted, marginBottom:12 }}>
+                  <div style={{ fontSize:12, color:C.muted, marginBottom:12 }}>
                     {d.paid_installments}/{d.total_installments} parcelas pagas · {remaining} restantes
                   </div>
                 )}
@@ -2357,7 +2357,7 @@ function DiviTab({ debtHook, memberA, memberB }) {
                         <thead>
                           <tr style={{ background:C.header, color:"#fff" }}>
                             {["Parcela","Pagamento","Juros","Amortização","Saldo"].map(h=>(
-                              <th key={h} style={{ padding:"8px 10px", textAlign:"right", fontWeight:700, fontSize:11, whiteSpace:"nowrap" }}>{h}</th>
+                              <th key={h} style={{ padding:"8px 10px", textAlign:"right", fontWeight:700, fontSize:12, whiteSpace:"nowrap" }}>{h}</th>
                             ))}
                           </tr>
                         </thead>
@@ -2398,7 +2398,7 @@ function DiviTab({ debtHook, memberA, memberB }) {
               <Badge color={C.muted}>{DEBT_TYPES[d.debt_type]?.label||"Dívida"}</Badge>
               <div style={{ flex:1 }}>
                 <div style={{ fontWeight:700, fontSize:13 }}>{d.name}</div>
-                <div style={{ fontSize:11, color:C.muted }}>{d.creditor}</div>
+                <div style={{ fontSize:12, color:C.muted }}>{d.creditor}</div>
               </div>
               <Badge color={C.success}>Quitada</Badge>
             </div>
@@ -2575,7 +2575,7 @@ function ConfigTab({ household, members, supabase, householdId, onHouseholdChang
               }}>{l}</button>
             ))}
           </div>
-          <div style={{ fontSize:11, color:C.muted, lineHeight:1.6 }}>
+          <div style={{ fontSize:12, color:C.muted, lineHeight:1.6 }}>
             {household?.mode==="joint"
               ? "Modo Conjunto ativo — receitas e despesas são da casa como um todo, sem divisão individual."
               : "Split Individual ativo — cada membro tem sua parte calculada separadamente."}
@@ -2589,7 +2589,7 @@ function ConfigTab({ household, members, supabase, householdId, onHouseholdChang
             <div style={{ width:36, height:36, borderRadius:"50%", background:C.primary, display:"flex", alignItems:"center", justifyContent:"center", color:C.onPrimary, fontWeight:800, fontSize:16 }}>{m.display_name[0].toUpperCase()}</div>
             <div>
               <div style={{ fontWeight:700 }}>{m.display_name}</div>
-              <div style={{ fontSize:11, color:C.muted }}>{m.role==="owner"?"Criador da casa":"Membro"}</div>
+              <div style={{ fontSize:12, color:C.muted }}>{m.role==="owner"?"Criador da casa":"Membro"}</div>
             </div>
           </div>
         ))}
