@@ -155,14 +155,29 @@ function CurrencyInput({ value, onChange, ...props }) {
     if (!v || isNaN(num) || num === 0) return "";
     return num.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   };
+  // aceita "75,50", "75.5", "1.234,56" (formato brasileiro)
+  const parse = (txt) => {
+    let t = txt;
+    if (!t) return "";
+    if (t.includes(",")) t = t.replace(/\./g, "").replace(",", ".");
+    else if ((t.match(/\./g) || []).length > 1) t = t.replace(/\./g, "");
+    else if (t.includes(".")) { const [i, d] = t.split("."); if (d.length === 3) t = i + d; }
+    const n = parseFloat(t);
+    return isNaN(n) || n <= 0 ? "" : String(n);
+  };
+  const [txt, setTxt] = useState(null); // null = campo fora de edição (mostra formatado)
   const handle = (e) => {
-    const digits = e.target.value.replace(/\D/g, "");
-    if (!digits) { onChange(""); return; }
-    onChange(String(parseInt(digits, 10) / 100));
+    const raw = e.target.value.replace(/[^\d.,]/g, "").replace(/(,\d{2})\d+/, "$1");
+    setTxt(raw);
+    onChange(parse(raw));
   };
   return (
-    <input {...props} type="text" inputMode="numeric"
-      value={fmt(value)} onChange={handle} placeholder="0,00"
+    <input {...props} type="text" inputMode="decimal"
+      value={txt !== null ? txt : fmt(value)}
+      onChange={handle}
+      onFocus={e => { const n = parseFloat(value); setTxt(n > 0 ? String(n).replace(".", ",") : ""); e.target.select(); }}
+      onBlur={() => setTxt(null)}
+      placeholder="0,00"
       style={{...inpSt,...(props.style||{})}} />
   );
 }
@@ -1086,13 +1101,14 @@ function FixasTab({ bills, billPay, memberA, memberB, sh }) {
     },
     "Esta conta fixa será removida permanentemente. As contas pendentes dela saem de Contas a Pagar; meses já pagos continuam no histórico."
   );
-  const edit   = b => { setForm({name:b.name,category:b.category,amount:String(b.amount),split_type:b.split_type,split_member:b.split_member||"",due_day:String(b.due_day||"")}); setEd(b.id); };
+  const edit   = b => { setForm({name:b.name,category:b.category,amount:String(b.amount),split_type:b.split_type,split_member:b.split_member||"",due_day:String(b.due_day||"")}); setEd(b.id); setTimeout(()=>document.getElementById("form-conta-fixa")?.scrollIntoView({behavior:"smooth",block:"start"}),50); };
 
   let tCasa=0, tA=0, tB=0;
   bills.data.filter(b=>b.active!==false).forEach(b=>{ const s=sh(b); tA+=s[memberA]||0; tB+=s[memberB]||0; tCasa+=Number(b.amount); });
 
   return (
     <div style={{ display:"flex", flexDirection:"column", gap:18 }}>
+      <div id="form-conta-fixa" style={{ scrollMarginTop:80 }}>
       <Card>
         <STitle>{editing?"Editar Conta Fixa":"Nova Conta Fixa"}</STitle>
         <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12, marginBottom:14 }}>
@@ -1127,6 +1143,7 @@ function FixasTab({ bills, billPay, memberA, memberB, sh }) {
           {editing&&<Btn variant="ghost" onClick={()=>{setEd(null);setForm(blank);}}>Cancelar</Btn>}
         </div>
       </Card>
+      </div>
 
       {bills.data.length>0&&(
         <div style={{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:12 }}>
