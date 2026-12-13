@@ -397,10 +397,33 @@ export default function Dashboard() {
 
   const sh = (row) => splitShare(row.amount, row.split_type, row.split_member, memberA, memberB);
 
+  // ── Fonte única da despesa do mês ──────────────────────────────────────────
+  // Contas fixas: valor de Contas a Pagar (real se pago, previsto se pendente);
+  // se o mês ainda não tem registro, usa o valor do cadastro.
+  const normName = (x) => String(x||"").trim().toLowerCase();
+  const fixedForMonth = (m, y) => {
+    const rows = billPay.data.filter(r => r.source_type==="fixed_bill" && r.month===m && r.year===y);
+    const bySource = new Map(rows.map(r => [r.source_id, r]));
+    return bills.data
+      .filter(b => b.active!==false || (bySource.get(b.id) && bySource.get(b.id).status!=="pending"))
+      .map(b => { const r = bySource.get(b.id); return { bill:b, amount: r ? Number(r.amount||0) : Number(b.amount||0) }; });
+  };
+  // Dívida com o mesmo nome de uma conta fixa não é contada duas vezes
+  const debtsCounted = debtHook.debts.data.filter(d => d.active && !active.some(b => normName(b.name)===normName(d.name)));
+  const monthBreakdown = (m, y) => {
+    const fixed = fixedForMonth(m, y).reduce((t,x)=>t+x.amount, 0);
+    const debts = debtsCounted.reduce((t,d)=>t+Number(d.monthly_payment||0), 0);
+    const varD  = exps.data.filter(e=>e.month===m && e.year===y && e.pay_method!=="ticket").reduce((t,e)=>t+Number(e.amount||0), 0);
+    const cardD = txs.data.filter(t=>t.month===m && t.year===y).reduce((t,x)=>t+Number(x.amount||0), 0)
+                + instHook.forMonth(m, y).reduce((t,i)=>t+Number(i.amount||0), 0);
+    return { fixed, debts, varD, cardD, total: fixed+debts+varD+cardD };
+  };
+  const mb = monthBreakdown(month, year);
+
   let fixA=0, fixB=0, varA=0, varB=0, cardA=0, cardB=0, ticket=0;
-  active.forEach(b=>{ const s=sh(b); fixA+=s[memberA]||0; fixB+=s[memberB]||0; });
+  fixedForMonth(month, year).forEach(({bill, amount})=>{ const s=splitShare(amount, bill.split_type, bill.split_member, memberA, memberB); fixA+=s[memberA]||0; fixB+=s[memberB]||0; });
   // Parcelas mensais de dívidas entram como custo fixo
-  debtHook.debts.data.filter(d=>d.active).forEach(d=>{
+  debtsCounted.forEach(d=>{
     const pmt=Number(d.monthly_payment||0);
     if(d.split_type==="half"){ fixA+=pmt/2; fixB+=pmt/2; }
     else if(d.member_name===memberA) fixA+=pmt;
@@ -454,6 +477,7 @@ export default function Dashboard() {
     salA, salB, salAeff, salBeff,
     fixA, fixB, varA, varB, cardA, cardB,
     totA, totB, pctA, pctB, ticket, catData,
+    mb, monthBreakdown,
     setTab,
     mode: household?.mode || "split",
   };
@@ -601,7 +625,7 @@ function NavDrawer({ open, onClose, tab, setTab, tabs, household, memberA, membe
 }
 
 // ─── DASHBOARD ────────────────────────────────────────────────────────────────
-function DashTab({ memberA, memberB, salA, salB, fixA, fixB, varA, varB, cardA, cardB, totA, totB, pctA, pctB, ticket, catData, active, goals, mExp, mTxs, setTab, mode, billPay, month, year, income, exps, txs }) {
+function DashTab({ memberA, memberB, salA, salB, fixA, fixB, varA, varB, cardA, cardB, totA, totB, pctA, pctB, ticket, catData, active, goals, mExp, mTxs, setTab, mode, billPay, month, year, income, exps, txs, mb, monthBreakdown }) {
   const totalIncome  = salA + salB;
   // houseTotal centralizado: usa totA+totB do estado compartilhado
   // que já inclui fixas + variáveis + cartões + parcelas (mInst)
@@ -611,7 +635,6 @@ function DashTab({ memberA, memberB, salA, salB, fixA, fixB, varA, varB, cardA, 
   const isJoint      = mode === "joint";
 
   // ── Fluxo dos últimos 6 meses ──────────────────────────────────────────────
-  const fixTotal = active.reduce((s, b) => s + Number(b.amount || 0), 0);
   const flowData = [];
   for (let i = 5; i >= 0; i--) {
     let m = month - i, y = year;
@@ -619,13 +642,7 @@ function DashTab({ memberA, memberB, salA, salB, fixA, fixB, varA, varB, cardA, 
     const rec = (income?.data || [])
       .filter(s => s.month === m && s.year === y && s.status === "received")
       .reduce((s, r) => s + Number(r.received_amount || 0), 0);
-    const varD = (exps?.data || [])
-      .filter(e => e.month === m && e.year === y && e.pay_method !== "ticket")
-      .reduce((s, e) => s + Number(e.amount || 0), 0);
-    const cardD = (txs?.data || [])
-      .filter(t => t.month === m && t.year === y)
-      .reduce((s, t) => s + Number(t.amount || 0), 0);
-    const desp = fixTotal + varD + cardD;
+    const desp = monthBreakdown(m, y).total;
     flowData.push({
       name: MONTHS_FULL[m].slice(0, 3),
       Receita: Math.round(rec),
@@ -680,7 +697,7 @@ function DashTab({ memberA, memberB, salA, salB, fixA, fixB, varA, varB, cardA, 
       <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(160px,1fr))", gap:12 }}>
         {[
           { icon:UI.income, title:"Renda Total",  value:fmt(totalIncome), sub:`${memberA} + ${memberB}`,      c:C.primary, toTab:"renda"  },
-          { icon:UI.home,   title:"Gastos Casa",  value:fmt(houseTotal),  sub:"Fixas + variáveis + cartões",  c:C.danger,  toTab:"contas" },
+          { icon:UI.home,   title:"Gastos Casa",  value:fmt(houseTotal),  sub:`Contas ${fmt(mb.fixed+mb.cardD+mb.debts)} + variáveis ${fmt(mb.varD)}`,  c:C.danger,  toTab:"contas" },
           { icon:UI.check,  title:"Saldo do Mês", value:fmt(saldo),       sub:saldo>=0?"Livre p/ poupança":"Atenção!", c:saldo>=0?C.success:C.danger, toTab:"metas" },
           ...(ticket>0?[{ icon:UI.ticket, title:"Via Ticket", value:fmt(ticket), sub:"Não conta no saldo", c:C.muted, toTab:null }]:[]),
         ].map(({icon,title,value,sub,c,toTab})=>(
