@@ -44,6 +44,9 @@ const THEME_CSS = `
 --c-dsoft:rgba(248,113,113,.10);--c-dborder:rgba(248,113,113,.35);--c-dtext:#fca5a5;--c-ilight:rgba(56,189,248,.14);--c-itext:#7dd3fc;
 --c-pborder:rgba(139,140,255,.4);--c-ptext:#c7c8ff;--c-hero1:#1c2a5c;--c-hero2:#3b2f86}}
 body{background:var(--c-bg);color:var(--c-text)}
+.fc-bottombar{display:flex}
+@media (min-width:768px){.fc-bottombar{display:none}}
+@media (max-width:767px){.fc-content{padding-bottom:96px !important}}
 `;
 const THEME_JS = `try{var t=localStorage.getItem('fc_theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}`;
 

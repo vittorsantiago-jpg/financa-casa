@@ -69,6 +69,7 @@ function NavSvg({ children }) {
   );
 }
 const NAV_ICONS = {
+  mais:        <NavSvg><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></NavSvg>,
   dashboard:   <NavSvg><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></NavSvg>,
   renda:       <NavSvg><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></NavSvg>,
   contas:      <NavSvg><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><polyline points="9 14 11 16 15 12"/></NavSvg>,
@@ -403,7 +404,24 @@ export default function Dashboard() {
 
   const [householdId, setHouseholdId] = useState(null);
   const [userId,      setUserId]      = useState(null);
-  const [tab,         setTab]         = useState("dashboard");
+  const [tab,         setTabState]    = useState("dashboard");
+  // Cada aba tem endereço próprio (?aba=contas): o botão Voltar do navegador volta à aba anterior
+  const TAB_IDS = ["dashboard","renda","contas","fixas","lancamentos","cartoes","metas","dividas","config"];
+  const tabFromUrl = () => { try { const a = new URLSearchParams(window.location.search).get("aba"); return TAB_IDS.includes(a) ? a : "dashboard"; } catch(_) { return "dashboard"; } };
+  const setTab = (t, opts) => {
+    if (t === tab) return;
+    setTabState(t);
+    try {
+      const url = t === "dashboard" ? "/dashboard" : `/dashboard?aba=${t}`;
+      if (opts?.replace) window.history.replaceState({ aba:t }, "", url); else { window.history.pushState({ aba:t }, "", url); window.scrollTo(0, 0); }
+    } catch(_) {}
+  };
+  useEffect(() => {
+    setTabState(tabFromUrl());
+    const onPop = () => setTabState(tabFromUrl());
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
   const [drawerOpen,  setDrawerOpen]  = useState(false);
   const [hideValues,  setHide]        = useState(false);
   HIDE_VALUES = hideValues;
@@ -582,7 +600,7 @@ export default function Dashboard() {
       {/* ── TOUR ── */}
       {showTour && (
         <TourOverlay
-          setTab={setTab}
+          setTab={(t)=>setTab(t,{replace:true})}
           onClose={() => {
             setShowTour(false);
             markTourSeen();
@@ -620,7 +638,7 @@ export default function Dashboard() {
       </div>
 
       {/* ── CONTENT ── */}
-      <div style={{ maxWidth:960, margin:"0 auto", padding:"18px 14px 32px" }}>
+      <div className="fc-content" style={{ maxWidth:960, margin:"0 auto", padding:"18px 14px 32px" }}>
         {tab==="dashboard"    && <DashTab    {...shared} />}
         {tab==="renda"        && <RendaTab   {...shared} />}
         {tab==="contas"       && <ContasTab  {...shared} mTxs={shared.mTxs} mInst={shared.mInst} />}
@@ -631,6 +649,18 @@ export default function Dashboard() {
         {tab==="dividas"      && <DiviTab    {...shared} />}
         {tab==="config"       && <ConfigTab  {...shared} household={household} members={members} supabase={supabase} onHouseholdChange={refreshHousehold} />}
       </div>
+
+      {/* ── BARRA DE ABAS (celular) ── */}
+      <nav className="fc-bottombar" aria-label="Navegação principal" style={{ position:"fixed", left:0, right:0, bottom:0, zIndex:250, background:C.card, borderTop:`1px solid ${C.border}`, paddingBottom:"env(safe-area-inset-bottom)" }}>
+        {[["dashboard","Início",NAV_ICONS.dashboard],["contas","Contas",NAV_ICONS.contas],["cartoes","Cartões",NAV_ICONS.cartoes]].map(([id,l,ic])=>(
+          <button key={id} onClick={()=>setTab(id)} aria-current={tab===id?"page":undefined} style={{ flex:1, minHeight:58, border:"none", background:"transparent", cursor:"pointer", fontFamily:"inherit", display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:3, fontSize:12, fontWeight:tab===id?800:500, color:tab===id?C.primary:C.sub, WebkitTapHighlightColor:"transparent" }}>
+            {ic}{l}
+          </button>
+        ))}
+        <button onClick={()=>setDrawerOpen(true)} style={{ flex:1, minHeight:58, border:"none", background:"transparent", cursor:"pointer", fontFamily:"inherit", display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", gap:3, fontSize:12, fontWeight:["dashboard","contas","cartoes"].includes(tab)?500:800, color:["dashboard","contas","cartoes"].includes(tab)?C.sub:C.primary, WebkitTapHighlightColor:"transparent" }}>
+          {NAV_ICONS.mais}Mais
+        </button>
+      </nav>
 
     </div>
     </AppLock>
