@@ -1074,21 +1074,27 @@ function RendaTab({ memberA, memberB, income, month, year }) {
 
 // ─── CONTAS FIXAS ─────────────────────────────────────────────────────────────
 function FixasTab({ bills, billPay, memberA, memberB, sh }) {
-  const blank = { name:"", category:"moradia", amount:"", split_type:"half", split_member:"", due_day:"" };
+  const blank = { name:"", category:"moradia", amount:"", is_variable:false, split_type:"half", split_member:"", due_day:"" };
   const [form, setForm] = useState(blank);
   const [editing, setEd] = useState(null);
+  const [saveErr, setSaveErr] = useState("");
   const [confirmEl, askConfirm] = useConfirm();
   const f = k => v => setForm(p=>({...p,[k]:v}));
 
   const save = async () => {
     if (!form.name||!form.amount) return;
+    setSaveErr("");
     const row = { ...form, amount:Number(form.amount), due_day:form.due_day?Number(form.due_day):null };
+    const wasVariable = editing ? !!bills.data.find(x=>x.id===editing)?.is_variable : false;
+    const res = editing ? await bills.update(editing, row) : await bills.insert(row);
+    if (res?.error) { setSaveErr("Não foi possível salvar: " + (res.error.message || "erro desconhecido")); return; }
     if (editing) {
-      const { error } = await bills.update(editing, row);
-      if (!error) await billPay?.syncPendingBySource(editing, { name: row.name, amount: row.amount, due_day: row.due_day });
+      await billPay?.syncPendingBySource(editing, {
+        name: row.name, amount: row.amount, due_day: row.due_day,
+        ...((row.is_variable || wasVariable) ? { expected_amount: row.is_variable ? row.amount : null } : {}),
+      });
       setEd(null);
     }
-    else await bills.insert(row);
     setForm(blank);
   };
 
@@ -1101,7 +1107,7 @@ function FixasTab({ bills, billPay, memberA, memberB, sh }) {
     },
     "Esta conta fixa será removida permanentemente. As contas pendentes dela saem de Contas a Pagar; meses já pagos continuam no histórico."
   );
-  const edit   = b => { setForm({name:b.name,category:b.category,amount:String(b.amount),split_type:b.split_type,split_member:b.split_member||"",due_day:String(b.due_day||"")}); setEd(b.id); setTimeout(()=>document.getElementById("form-conta-fixa")?.scrollIntoView({behavior:"smooth",block:"start"}),50); };
+  const edit   = b => { setForm({name:b.name,category:b.category,amount:String(b.amount),is_variable:!!b.is_variable,split_type:b.split_type,split_member:b.split_member||"",due_day:String(b.due_day||"")}); setEd(b.id); setTimeout(()=>document.getElementById("form-conta-fixa")?.scrollIntoView({behavior:"smooth",block:"start"}),50); };
 
   let tCasa=0, tA=0, tB=0;
   bills.data.filter(b=>b.active!==false).forEach(b=>{ const s=sh(b); tA+=s[memberA]||0; tB+=s[memberB]||0; tCasa+=Number(b.amount); });
@@ -1114,7 +1120,13 @@ function FixasTab({ bills, billPay, memberA, memberB, sh }) {
         <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:12, marginBottom:14 }}>
           <Field label="Nome" span={2}><Input placeholder="Ex: Aluguel, Netflix…" value={form.name} onChange={e=>f("name")(e.target.value)}/></Field>
           <Field label="Categoria"><Select value={form.category} onChange={e=>f("category")(e.target.value)}>{Object.entries(CATS).map(([k,v])=><option key={k} value={k}>{v.label}</option>)}</Select></Field>
-          <Field label="Valor (R$)"><CurrencyInput value={form.amount} onChange={v=>f("amount")(v)}/></Field>
+          <Field label={form.is_variable?"Valor estimado (R$)":"Valor (R$)"}><CurrencyInput value={form.amount} onChange={v=>f("amount")(v)}/></Field>
+          <Field label="Tipo de valor">
+            <Select value={form.is_variable?"var":"fix"} onChange={e=>f("is_variable")(e.target.value==="var")}>
+              <option value="fix">Fixo (sempre igual)</option>
+              <option value="var">Varia todo mês</option>
+            </Select>
+          </Field>
           <Field label="Divisão">
             <Select value={form.split_type} onChange={e=>f("split_type")(e.target.value)}>
               <option value="half">50/50</option>
@@ -1138,6 +1150,7 @@ function FixasTab({ bills, billPay, memberA, memberB, sh }) {
             {form.split_type==="specific"&&form.split_member&&`${form.split_member} paga: ${fmt(Number(form.amount))}`}
           </div>
         )}
+        {saveErr && <div style={{ color:"#991b1b", background:"#fef2f2", border:"1.5px solid #fca5a5", borderRadius:8, padding:"8px 10px", fontSize:12, fontWeight:600, marginBottom:10 }}>{saveErr}</div>}
         <div style={{ display:"flex", gap:10 }}>
           <Btn onClick={save} style={{ flex:1 }}>{editing?"Salvar Edição":"Adicionar Conta Fixa"}</Btn>
           {editing&&<Btn variant="ghost" onClick={()=>{setEd(null);setForm(blank);}}>Cancelar</Btn>}
@@ -1169,7 +1182,7 @@ function FixasTab({ bills, billPay, memberA, memberB, sh }) {
                   <div style={{ flex:1, fontWeight:700, fontSize:14, lineHeight:1.3 }}>
                     {b.name} {off&&<Badge color={C.muted}>pausada</Badge>}
                   </div>
-                  <div style={{ fontWeight:900, fontSize:15, color:C.text, flexShrink:0 }}>{fmt(b.amount)}</div>
+                  <div style={{ flexShrink:0, textAlign:"right" }}><div style={{ fontWeight:900, fontSize:15, color:C.text }}>{fmt(b.amount)}</div>{b.is_variable&&<div style={{ fontSize:10, fontWeight:700, color:"#d97706" }}>estimado</div>}</div>
                 </div>
                 {/* Linha 2: detalhes + botões */}
                 <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", paddingLeft:30 }}>
@@ -1648,21 +1661,23 @@ function BillItem({ b, marking, setMarking, interest, setInterest, confirmMark, 
           <div style={{ fontSize:11, color:"#64748b", marginTop:1 }}>
             {dueLabel}
             {b.status==="paid_late"&&b.interest_amount>0&&<span style={{ color:"#ef4444", fontWeight:600 }}> · Juros: {fmt(b.interest_amount)}</span>}
+            {b.status!=="pending"&&b.expected_amount!=null&&Math.abs(b.amount-Number(b.expected_amount))>=0.005&&(()=>{ const d=b.amount-Number(b.expected_amount); return <span style={{ color:d>0?"#ef4444":"#16a34a", fontWeight:600 }}> · {d>0?"+":"−"}{fmt(Math.abs(d))} vs previsto</span>; })()}
           </div>
         </div>
         <div style={{ textAlign:"right", minWidth:90 }}>
           <div style={{ fontWeight:900, fontSize:15 }}>{b.amount?fmt(b.amount):"—"}</div>
-          <div style={{ fontSize:10, fontWeight:700, color:st.color }}>{st.label}</div>
+          <div style={{ fontSize:10, fontWeight:700, color:st.color }}>{st.label}{b.isVariable&&b.status==="pending"?" · estimado":""}</div>
         </div>
       </div>
       {b.status==="pending"&&!isM&&(
         <div style={{ display:"flex", gap:8, marginTop:10 }}>
-          <Btn onClick={()=>setMarking({id:b.id,mode:"paid"})} style={{ flex:1, padding:"8px 0", fontSize:13 }}>Marcar pago</Btn>
-          <Btn onClick={()=>setMarking({id:b.id,mode:"paid_late"})} variant="ghost" style={{ flex:1, padding:"8px 0", fontSize:13, color:"#d97706", borderColor:"#d97706" }}>Com atraso</Btn>
+          <Btn onClick={()=>setMarking({id:b.id,mode:"paid",real:b.isVariable?String(b.amount):null})} style={{ flex:1, padding:"8px 0", fontSize:13 }}>Marcar pago</Btn>
+          <Btn onClick={()=>setMarking({id:b.id,mode:"paid_late",real:b.isVariable?String(b.amount):null})} variant="ghost" style={{ flex:1, padding:"8px 0", fontSize:13, color:"#d97706", borderColor:"#d97706" }}>Com atraso</Btn>
         </div>
       )}
       {isM&&(
         <div style={{ marginTop:10, background:"rgba(255,255,255,.7)", borderRadius:10, padding:"12px 14px" }}>
+          {marking.real!=null&&<Field label="Valor real da conta (R$)" span={2}><CurrencyInput value={marking.real} onChange={v=>setMarking({...marking,real:v})} style={{ marginBottom:10 }}/></Field>}
           {marking.mode==="paid_late"&&<Field label="Juros pagos (R$)" span={2}><CurrencyInput value={interest} onChange={setInterest} placeholder="0,00" style={{ marginBottom:10 }}/></Field>}
           {markErr && <div style={{ color:"#991b1b", background:"#fef2f2", border:"1.5px solid #fca5a5", borderRadius:8, padding:"8px 10px", fontSize:12, fontWeight:600, marginBottom:10 }}>{markErr}</div>}
           <div style={{ display:"flex", gap:8 }}>
@@ -1699,6 +1714,7 @@ function ContasTab({ billPay, bills, cards, txs, month, year, mTxs, mInst }) {
   const enrichedBills = (billPay.forPeriod(month, year) || []).map(b => ({
     ...b,
     amount: b.source_type === "credit_card" ? realCardAmount(b.source_id) : Number(b.amount || 0),
+    isVariable: b.source_type === "fixed_bill" && !!(bills.data.find(x=>x.id===b.source_id)?.is_variable),
   }));
 
   const allBills  = enrichedBills.filter(b => b.amount > 0).sort((a,b) => (a.due_day||99)-(b.due_day||99));
@@ -1722,14 +1738,21 @@ function ContasTab({ billPay, bills, cards, txs, month, year, mTxs, mInst }) {
   const totalEsperado = allBills.reduce((s,b)=>s+b.amount,0);
   const totalPago     = pagas.reduce((s,b)=>s+b.amount,0);
   const totalPendente = [...vencidas,...proximos7,...maisLate].reduce((s,b)=>s+b.amount,0);
+  const totalPrevisto = allBills.reduce((s,b)=>s+(b.expected_amount!=null?Number(b.expected_amount):b.amount),0);
+  const variacao      = totalEsperado - totalPrevisto;
   const totalJuros    = enrichedBills.filter(b=>b.status==="paid_late").reduce((s,b)=>s+Number(b.interest_amount||0),0);
 
   const confirmMark = async () => {
     if (!marking) return;
     setMarkErr("");
+    let real;
+    if (marking.real != null) {
+      real = Number(marking.real);
+      if (!(real > 0)) { setMarkErr("Informe o valor real da conta."); return; }
+    }
     const res = marking.mode==="paid"
-      ? await billPay.markPaid(marking.id)
-      : await billPay.markPaidLate(marking.id, interest);
+      ? await billPay.markPaid(marking.id, real)
+      : await billPay.markPaidLate(marking.id, interest, real);
     // Antes o erro era ignorado e o painel fechava como se tivesse salvado
     if (res?.error) { setMarkErr("Não foi possível salvar: " + (res.error.message || "erro desconhecido")); return; }
     setMarking(null); setInterest("");
@@ -1764,6 +1787,7 @@ function ContasTab({ billPay, bills, cards, txs, month, year, mTxs, mInst }) {
         <Card style={{ borderTop:`4px solid ${C.primary}`, padding:"14px 16px" }}>
           <div style={{ fontSize:11, color:C.sub, fontWeight:700, textTransform:"uppercase", marginBottom:4 }}>Total esperado</div>
           <div style={{ fontSize:20, fontWeight:900, color:C.primary }}>{fmt(totalEsperado)}</div>
+          {Math.abs(variacao)>=0.005&&<div style={{ fontSize:11, color:C.sub, marginTop:2 }}>Previsto {fmt(totalPrevisto)} · <span style={{ color:variacao>0?C.danger:C.success, fontWeight:700 }}>{variacao>0?"+":"−"}{fmt(Math.abs(variacao))}</span></div>}
         </Card>
         <Card style={{ borderTop:`4px solid ${C.success}`, padding:"14px 16px" }}>
           <div style={{ fontSize:11, color:C.sub, fontWeight:700, textTransform:"uppercase", marginBottom:4 }}>Já pago</div>

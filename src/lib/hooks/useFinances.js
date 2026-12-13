@@ -161,16 +161,37 @@ export function useBillPayments(householdId) {
     base.data.filter(b => b.month === month && b.year === year);
 
   /** Marca como pago */
-  const markPaid = (id) =>
-    base.update(id, { status: "paid", interest_amount: null });
+  // Previsto × Realizado: em conta variável, "real" é o valor que de fato foi pago.
+  // O previsto (expected_amount) é guardado na primeira vez que o real é informado.
+  const rowOf = (id) => base.data.find(r => r.id === id);
+  const realPatch = (id, real) => {
+    if (real === undefined) return {};
+    const r = rowOf(id);
+    return { amount: Number(real), ...(r && r.expected_amount == null ? { expected_amount: Number(r.amount) || 0 } : {}) };
+  };
+
+  const markPaid = (id, real) =>
+    base.update(id, { status: "paid", interest_amount: null, ...realPatch(id, real) });
 
   /** Marca como pago com atraso + juros */
-  const markPaidLate = (id, interestAmount) =>
-    base.update(id, { status: "paid_late", interest_amount: Number(interestAmount) || 0 });
+  const markPaidLate = (id, interestAmount, real) =>
+    base.update(id, { status: "paid_late", interest_amount: Number(interestAmount) || 0, ...realPatch(id, real) });
 
-  /** Volta para pendente */
-  const markPending = (id) =>
-    base.update(id, { status: "pending", interest_amount: null });
+  /** Volta para pendente (restaura o previsto, se houver) */
+  const markPending = (id) => {
+    const r = rowOf(id);
+    return base.update(id, { status: "pending", interest_amount: null, ...(r && r.expected_amount != null ? { amount: Number(r.expected_amount) } : {}) });
+  };
+
+  /** Estimativa de conta variável: média dos últimos 3 meses pagos (ou o cadastrado) */
+  const estimateFor = (bill) => {
+    const paid = base.data
+      .filter(b => b.source_id === bill.id && b.status !== "pending" && Number(b.amount) > 0)
+      .sort((a, b) => (b.year * 12 + b.month) - (a.year * 12 + a.month))
+      .slice(0, 3);
+    if (!paid.length) return bill.amount;
+    return Math.round((paid.reduce((s, b) => s + Number(b.amount), 0) / paid.length) * 100) / 100;
+  };
 
   /**
    * Auto-gera entradas pendentes para fixed_bills e credit_cards
@@ -185,9 +206,11 @@ export function useBillPayments(householdId) {
     // Contas fixas ativas
     for (const bill of fixedBills.filter(b => b.active !== false)) {
       if (!existingSourceIds.has(bill.id)) {
+        const est = bill.is_variable ? estimateFor(bill) : bill.amount;
         toCreate.push({
           name:        bill.name,
-          amount:      bill.amount,
+          amount:      est,
+          ...(bill.is_variable ? { expected_amount: est } : {}),
           due_day:     bill.due_day || null,
           status:      "pending",
           source_type: "fixed_bill",
