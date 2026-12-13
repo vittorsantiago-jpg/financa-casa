@@ -121,9 +121,14 @@ const fmt   = (v=0)  => r(v).toLocaleString("pt-BR",{style:"currency",currency:"
 const uid   = ()     => Math.random().toString(36).slice(2,9);
 const today = ()     => new Date().toISOString().slice(0,10);
 
-function splitShare(amount, splitType, splitMember, memberA, memberB) {
+function splitShare(amount, splitType, splitMember, memberA, memberB, splitPct) {
   const a = Number(amount)||0;
   if (splitType === "half") return { [memberA]: a/2, [memberB]: a/2 };
+  // Personalizado: splitPct é o % de quem está em splitMember; o outro paga o resto
+  if (splitType === "percent" && (splitMember===memberA || splitMember===memberB)) {
+    const mine = a * (Math.min(100, Math.max(0, Number(splitPct)||0)) / 100);
+    return splitMember===memberA ? { [memberA]: mine, [memberB]: a-mine } : { [memberA]: a-mine, [memberB]: mine };
+  }
   if (splitType === "specific" && splitMember)
     return { [memberA]: splitMember===memberA ? a : 0, [memberB]: splitMember===memberB ? a : 0 };
   return { [memberA]:0, [memberB]:0 };
@@ -179,6 +184,71 @@ function CurrencyInput({ value, onChange, ...props }) {
       onBlur={() => setTxt(null)}
       placeholder="0,00"
       style={{...inpSt,...(props.style||{})}} />
+  );
+}
+// Texto curto da divisão para listas
+function splitText(type, member, pct, memberA, memberB) {
+  if (type === "half") return "50/50";
+  if (type === "percent") {
+    const p = Math.min(100, Math.max(0, Number(pct)||0));
+    const a = member===memberB ? 100-p : p;
+    return `${memberA} ${Math.round(a)}% · ${memberB} ${Math.round(100-a)}%`;
+  }
+  return `${member} paga`;
+}
+// Remove split_pct quando a divisão não é personalizada (e garante número quando é)
+function cleanSplit(row) {
+  const r = { ...row };
+  if (r.split_type === "percent") r.split_pct = Number(r.split_pct) || 0; else delete r.split_pct;
+  return r;
+}
+// Seletor de divisão: 50/50, Personalizado (%) ou um só paga
+function SplitPicker({ form, set, memberA, memberB, amount, showWho=true, specificLabel="Um só paga" }) {
+  const t = form.split_type;
+  const stored = Number(form.split_pct);
+  const hasPct = form.split_pct !== "" && form.split_pct != null && !isNaN(stored);
+  // % de quem está usando (memberA), mesmo se o dado foi salvo pelo parceiro
+  const pctA = hasPct ? (form.split_member===memberB ? 100-stored : stored) : "";
+  const onType = (v) => {
+    if (v === "percent") set({ split_type:"percent", split_member:memberA, split_pct: hasPct ? String(pctA) : "50" });
+    else set({ split_type:v });
+  };
+  const onPct = (txt) => {
+    if (txt === "") { set({ split_member:memberA, split_pct:"" }); return; }
+    const n = Math.min(100, Math.max(0, Number(txt)));
+    set({ split_member:memberA, split_pct:String(isNaN(n)?0:n) });
+  };
+  const a = Number(amount)||0;
+  return (
+    <>
+      <Field label="Divisão">
+        <Select value={t} onChange={e=>onType(e.target.value)}>
+          <option value="half">50/50</option>
+          <option value="percent">Personalizado (%)</option>
+          <option value="specific">{specificLabel}</option>
+        </Select>
+      </Field>
+      {t==="specific"&&showWho&&(
+        <Field label="Quem paga?">
+          <Select value={form.split_member} onChange={e=>set({ split_member:e.target.value })}>
+            <option value="">Selecione…</option>
+            <option value={memberA}>{memberA}</option>
+            <option value={memberB}>{memberB}</option>
+          </Select>
+        </Field>
+      )}
+      {t==="percent"&&(
+        <Field label={`Parte de ${memberA} (%)`}>
+          <Input type="number" min={0} max={100} step="1" placeholder="Ex: 70" value={pctA===""?"":String(pctA)} onChange={e=>onPct(e.target.value)}/>
+        </Field>
+      )}
+      {t==="percent"&&pctA!==""&&(
+        <div style={{ gridColumn:"1/-1", background:C.pLight, borderRadius:10, padding:"8px 14px", fontSize:13, color:C.primary }}>
+          {memberA} {Math.round(pctA)}% · {memberB} {Math.round(100-pctA)}%
+          {a>0&&` — ${fmt(a*pctA/100)} · ${fmt(a*(100-pctA)/100)}`}
+        </div>
+      )}
+    </>
   );
 }
 function Select({ children, ...p }) { return <select {...p} style={{...inpSt,...(p.style||{})}}>{children}</select>; }
@@ -395,7 +465,7 @@ export default function Dashboard() {
   const salAeff = salA || income.pendingTotal(memberA, month, year);
   const salBeff = salB || income.pendingTotal(memberB, month, year);
 
-  const sh = (row) => splitShare(row.amount, row.split_type, row.split_member, memberA, memberB);
+  const sh = (row) => splitShare(row.amount, row.split_type, row.split_member, memberA, memberB, row.split_pct);
 
   // ── Fonte única da despesa do mês ──────────────────────────────────────────
   // Contas fixas: valor de Contas a Pagar (real se pago, previsto se pendente);
@@ -421,18 +491,19 @@ export default function Dashboard() {
   const mb = monthBreakdown(month, year);
 
   let fixA=0, fixB=0, varA=0, varB=0, cardA=0, cardB=0, ticket=0;
-  fixedForMonth(month, year).forEach(({bill, amount})=>{ const s=splitShare(amount, bill.split_type, bill.split_member, memberA, memberB); fixA+=s[memberA]||0; fixB+=s[memberB]||0; });
+  fixedForMonth(month, year).forEach(({bill, amount})=>{ const s=splitShare(amount, bill.split_type, bill.split_member, memberA, memberB, bill.split_pct); fixA+=s[memberA]||0; fixB+=s[memberB]||0; });
   // Parcelas mensais de dívidas entram como custo fixo
   debtsCounted.forEach(d=>{
     const pmt=Number(d.monthly_payment||0);
     if(d.split_type==="half"){ fixA+=pmt/2; fixB+=pmt/2; }
+    else if(d.split_type==="percent"){ const sp=splitShare(pmt,"percent",d.split_member,memberA,memberB,d.split_pct); fixA+=sp[memberA]||0; fixB+=sp[memberB]||0; }
     else if(d.member_name===memberA) fixA+=pmt;
     else fixB+=pmt;
   });
   mExp.forEach(e=>{ if(e.pay_method==="ticket"){ticket+=Number(e.amount);return;} const s=sh(e); varA+=s[memberA]||0; varB+=s[memberB]||0; });
   mTxs.forEach(t=>{ const s=sh(t); cardA+=s[memberA]||0; cardB+=s[memberB]||0; });
   // Parcelas do mês também entram na conta do cartão
-  mInst.forEach(i=>{ const s=splitShare(i.amount, i.plan?.split_type||"half", i.plan?.split_member, memberA, memberB); cardA+=s[memberA]||0; cardB+=s[memberB]||0; });
+  mInst.forEach(i=>{ const s=splitShare(i.amount, i.plan?.split_type||"half", i.plan?.split_member, memberA, memberB, i.plan?.split_pct); cardA+=s[memberA]||0; cardB+=s[memberB]||0; });
 
   const totA = fixA+varA+cardA, totB = fixB+varB+cardB;
   const pctA = salAeff>0 ? totA/salAeff : 0;
@@ -1091,7 +1162,7 @@ function RendaTab({ memberA, memberB, income, month, year }) {
 
 // ─── CONTAS FIXAS ─────────────────────────────────────────────────────────────
 function FixasTab({ bills, billPay, memberA, memberB, sh }) {
-  const blank = { name:"", category:"moradia", amount:"", is_variable:false, split_type:"half", split_member:"", due_day:"" };
+  const blank = { name:"", category:"moradia", amount:"", is_variable:false, split_type:"half", split_member:"", split_pct:"", due_day:"" };
   const [form, setForm] = useState(blank);
   const [editing, setEd] = useState(null);
   const [saveErr, setSaveErr] = useState("");
@@ -1101,7 +1172,7 @@ function FixasTab({ bills, billPay, memberA, memberB, sh }) {
   const save = async () => {
     if (!form.name||!form.amount) return;
     setSaveErr("");
-    const row = { ...form, amount:Number(form.amount), due_day:form.due_day?Number(form.due_day):null };
+    const row = cleanSplit({ ...form, amount:Number(form.amount), due_day:form.due_day?Number(form.due_day):null });
     const wasVariable = editing ? !!bills.data.find(x=>x.id===editing)?.is_variable : false;
     const res = editing ? await bills.update(editing, row) : await bills.insert(row);
     if (res?.error) { setSaveErr("Não foi possível salvar: " + (res.error.message || "erro desconhecido")); return; }
@@ -1124,7 +1195,7 @@ function FixasTab({ bills, billPay, memberA, memberB, sh }) {
     },
     "Esta conta fixa será removida permanentemente. As contas pendentes dela saem de Contas a Pagar; meses já pagos continuam no histórico."
   );
-  const edit   = b => { setForm({name:b.name,category:b.category,amount:String(b.amount),is_variable:!!b.is_variable,split_type:b.split_type,split_member:b.split_member||"",due_day:String(b.due_day||"")}); setEd(b.id); setTimeout(()=>document.getElementById("form-conta-fixa")?.scrollIntoView({behavior:"smooth",block:"start"}),50); };
+  const edit   = b => { setForm({name:b.name,category:b.category,amount:String(b.amount),is_variable:!!b.is_variable,split_type:b.split_type,split_member:b.split_member||"",split_pct:b.split_pct==null?"":String(b.split_pct),due_day:String(b.due_day||"")}); setEd(b.id); setTimeout(()=>document.getElementById("form-conta-fixa")?.scrollIntoView({behavior:"smooth",block:"start"}),50); };
 
   let tCasa=0, tA=0, tB=0;
   bills.data.filter(b=>b.active!==false).forEach(b=>{ const s=sh(b); tA+=s[memberA]||0; tB+=s[memberB]||0; tCasa+=Number(b.amount); });
@@ -1144,21 +1215,7 @@ function FixasTab({ bills, billPay, memberA, memberB, sh }) {
               <option value="var">Varia todo mês</option>
             </Select>
           </Field>
-          <Field label="Divisão">
-            <Select value={form.split_type} onChange={e=>f("split_type")(e.target.value)}>
-              <option value="half">50/50</option>
-              <option value="specific">Um só paga</option>
-            </Select>
-          </Field>
-          {form.split_type==="specific"&&(
-            <Field label="Quem paga?">
-              <Select value={form.split_member} onChange={e=>f("split_member")(e.target.value)}>
-                <option value="">Selecione…</option>
-                <option value={memberA}>{memberA}</option>
-                <option value={memberB}>{memberB}</option>
-              </Select>
-            </Field>
-          )}
+          <SplitPicker form={form} set={pp=>setForm(x=>({...x,...pp}))} memberA={memberA} memberB={memberB} amount={form.amount}/>
           <Field label="Vence dia"><Input type="number" placeholder="Ex: 10" min={1} max={31} value={form.due_day} onChange={e=>f("due_day")(e.target.value)}/></Field>
         </div>
         {form.amount&&(
@@ -1206,7 +1263,9 @@ function FixasTab({ bills, billPay, memberA, memberB, sh }) {
                   <div style={{ fontSize:11, color:C.muted, flex:1, paddingRight:8 }}>
                     {b.split_type==="half"
                       ? `V: ${fmt(s[memberA])} · H: ${fmt(s[memberB])}`
-                      : `${b.split_member} paga tudo`}
+                      : b.split_type==="percent"
+                        ? `${memberA}: ${fmt(s[memberA])} · ${memberB}: ${fmt(s[memberB])}`
+                        : `${b.split_member} paga tudo`}
                     {b.due_day&&` · dia ${b.due_day}`}
                   </div>
                   <div style={{ display:"flex", gap:6, flexShrink:0 }}>
@@ -1227,14 +1286,14 @@ function FixasTab({ bills, billPay, memberA, memberB, sh }) {
 
 // ─── LANÇAMENTOS ──────────────────────────────────────────────────────────────
 function LancTab({ exps, memberA, memberB, month, year, mExp }) {
-  const blank = { description:"", category:"mercado", amount:"", pay_method:"debit", split_type:"half", split_member:"", expense_date:today() };
+  const blank = { description:"", category:"mercado", amount:"", pay_method:"debit", split_type:"half", split_member:"", split_pct:"", expense_date:today() };
   const [form, setForm] = useState(blank);
   const [confirmEl, askConfirm] = useConfirm();
   const f = k => v => setForm(p=>({...p,[k]:v}));
 
   const add = async () => {
     if (!form.description||!form.amount) return;
-    await exps.insert({ ...form, amount:Number(form.amount), month, year });
+    await exps.insert(cleanSplit({ ...form, amount:Number(form.amount), month, year }));
     setForm(p=>({...p,description:"",amount:""}));
   };
 
@@ -1254,12 +1313,7 @@ function LancTab({ exps, memberA, memberB, month, year, mExp }) {
           <Field label="Categoria"><Select value={form.category} onChange={e=>f("category")(e.target.value)}>{Object.entries(CATS).map(([k,v])=><option key={k} value={k}>{v.label}</option>)}</Select></Field>
           <Field label="Valor (R$)"><CurrencyInput value={form.amount} onChange={v=>f("amount")(v)}/></Field>
           <Field label="Forma de pagamento"><Select value={form.pay_method} onChange={e=>f("pay_method")(e.target.value)}>{PAY_METHODS.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</Select></Field>
-          <Field label="Divisão">
-            <Select value={form.split_type} onChange={e=>f("split_type")(e.target.value)}>
-              <option value="half">50/50</option><option value="specific">Um só paga</option>
-            </Select>
-          </Field>
-          {form.split_type==="specific"&&<Field label="Quem paga?"><Select value={form.split_member} onChange={e=>f("split_member")(e.target.value)}><option value="">Selecione…</option><option value={memberA}>{memberA}</option><option value={memberB}>{memberB}</option></Select></Field>}
+          <SplitPicker form={form} set={pp=>setForm(x=>({...x,...pp}))} memberA={memberA} memberB={memberB} amount={form.amount}/>
           <Field label="Data"><Input type="date" value={form.expense_date} onChange={e=>f("expense_date")(e.target.value)}/></Field>
         </div>
         <Btn onClick={add} style={{ width:"100%" }}>Registrar Gasto</Btn>
@@ -1282,7 +1336,7 @@ function LancTab({ exps, memberA, memberB, month, year, mExp }) {
                 <span style={{ minWidth:26, display:"flex", alignItems:"center" }}><CatDot color={cat.color} size={16}/></span>
                 <div style={{ flex:1 }}>
                   <div style={{ fontWeight:700, fontSize:13 }}>{e.description}{isT&&<span style={{ background:"#e0f2fe",color:"#0369a1",fontSize:10,borderRadius:6,padding:"2px 6px",marginLeft:6 }}>ticket</span>}</div>
-                  <div style={{ fontSize:11, color:C.muted, marginTop:1 }}>{e.expense_date} · {e.split_type==="half"?"50/50":`${e.split_member} paga`}</div>
+                  <div style={{ fontSize:11, color:C.muted, marginTop:1 }}>{e.expense_date} · {splitText(e.split_type,e.split_member,e.split_pct,memberA,memberB)}</div>
                 </div>
                 <div style={{ fontWeight:800, color:isT?C.muted:C.text, minWidth:85, textAlign:"right" }}>{fmt(e.amount)}</div>
                 <button onClick={()=>askConfirm(`Excluir "${e.description}"?`, ()=>exps.remove(e.id))} style={{ background:"none", border:`1.5px solid ${C.dLight}`, borderRadius:8, width:30, height:30, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}>{UI.trash}</button>
@@ -1299,8 +1353,8 @@ function LancTab({ exps, memberA, memberB, month, year, mExp }) {
 // ─── CARTÕES ──────────────────────────────────────────────────────────────────
 function CartoesTab({ cards, txs, memberA, memberB, month, year, mTxs, mInst, instHook, sh }) {
   const blankC = { name:"", bank:"", card_limit:"", closing_day:"", due_day:"", owner:"both" };
-  const blankT = { card_id:"", description:"", category:"lazer", amount:"", split_type:"half", split_member:"", transaction_date:today() };
-  const blankP = { card_id:"", description:"", category:"roupas", split_type:"half", split_member:"", total_installments:"", firstAmount:"", recurAmount:"", first_month:month, first_year:year };
+  const blankT = { card_id:"", description:"", category:"lazer", amount:"", split_type:"half", split_member:"", split_pct:"", transaction_date:today() };
+  const blankP = { card_id:"", description:"", category:"roupas", split_type:"half", split_member:"", split_pct:"", total_installments:"", firstAmount:"", recurAmount:"", first_month:month, first_year:year };
   const [cForm, setCF]          = useState(blankC);
   const [tForm, setTF]          = useState(blankT);
   const [pForm, setPF]          = useState(blankP);
@@ -1315,7 +1369,7 @@ function CartoesTab({ cards, txs, memberA, memberB, month, year, mTxs, mInst, in
 
   const addCard = async () => { if(!cForm.name)return; await cards.insert({...cForm,card_limit:cForm.card_limit?Number(cForm.card_limit):null,closing_day:cForm.closing_day?Number(cForm.closing_day):null,due_day:cForm.due_day?Number(cForm.due_day):null}); setCF(blankC); setAdding(null); };
   const delCard = (id, name) => askConfirm(`Excluir cartão "${name}"?`, async ()=>{ await cards.remove(id); txs.data.filter(t=>t.card_id===id).forEach(t=>txs.remove(t.id)); }, "Todas as transações vinculadas serão removidas.");
-  const addTx   = async () => { if(!tForm.card_id||!tForm.description||!tForm.amount)return; await txs.insert({...tForm,amount:Number(tForm.amount),month,year}); setTF(p=>({...p,description:"",amount:""})); setAdding(null); };
+  const addTx   = async () => { if(!tForm.card_id||!tForm.description||!tForm.amount)return; await txs.insert(cleanSplit({...tForm,amount:Number(tForm.amount),month,year})); setTF(p=>({...p,description:"",amount:""})); setAdding(null); };
   const addPlan = async () => {
     if (!pForm.card_id||!pForm.description||!pForm.total_installments||!pForm.firstAmount) return;
     const recurAmt = pForm.recurAmount || pForm.firstAmount;
@@ -1400,12 +1454,7 @@ function CartoesTab({ cards, txs, memberA, memberB, month, year, mTxs, mInst, in
             <Field label="Categoria"><Select value={tForm.category} onChange={e=>setTF(p=>({...p,category:e.target.value}))}>{Object.entries(CATS).map(([k,v])=><option key={k} value={k}>{v.label}</option>)}</Select></Field>
             <Field label="Descrição" span={2}><Input placeholder="Ex: iFood, Amazon…" value={tForm.description} onChange={e=>setTF(p=>({...p,description:e.target.value}))}/></Field>
             <Field label="Valor (R$)"><CurrencyInput value={tForm.amount} onChange={v=>setTF(p=>({...p,amount:v}))}/></Field>
-            <Field label="Divisão">
-              <Select value={tForm.split_type} onChange={e=>setTF(p=>({...p,split_type:e.target.value}))}>
-                <option value="half">50/50</option><option value="specific">Um só paga</option>
-              </Select>
-            </Field>
-            {tForm.split_type==="specific"&&<Field label="Quem paga?"><Select value={tForm.split_member} onChange={e=>setTF(p=>({...p,split_member:e.target.value}))}><option value="">Selecione…</option><option value={memberA}>{memberA}</option><option value={memberB}>{memberB}</option></Select></Field>}
+            <SplitPicker form={tForm} set={pp=>setTF(x=>({...x,...pp}))} memberA={memberA} memberB={memberB} amount={tForm.amount}/>
             <Field label="Data"><Input type="date" value={tForm.transaction_date} onChange={e=>setTF(p=>({...p,transaction_date:e.target.value}))}/></Field>
           </div>
           <Btn onClick={addTx} style={{ width:"100%" }}>Adicionar à Fatura</Btn>
@@ -1421,12 +1470,7 @@ function CartoesTab({ cards, txs, memberA, memberB, month, year, mTxs, mInst, in
             <Field label="Categoria"><Select value={pForm.category} onChange={e=>setPF(p=>({...p,category:e.target.value}))}>{Object.entries(CATS).map(([k,v])=><option key={k} value={k}>{v.label}</option>)}</Select></Field>
             <Field label="Descrição" span={2}><Input placeholder="Ex: TV Samsung, Zara, Nike…" value={pForm.description} onChange={e=>setPF(p=>({...p,description:e.target.value}))}/></Field>
             <Field label="Nº de parcelas"><Input type="number" placeholder="Ex: 12" min={2} max={48} value={pForm.total_installments} onChange={e=>setPF(p=>({...p,total_installments:e.target.value}))}/></Field>
-            <Field label="Divisão">
-              <Select value={pForm.split_type} onChange={e=>setPF(p=>({...p,split_type:e.target.value}))}>
-                <option value="half">50/50</option><option value="specific">Um só paga</option>
-              </Select>
-            </Field>
-            {pForm.split_type==="specific"&&<Field label="Quem paga?" span={2}><Select value={pForm.split_member} onChange={e=>setPF(p=>({...p,split_member:e.target.value}))}><option value="">Selecione…</option><option value={memberA}>{memberA}</option><option value={memberB}>{memberB}</option></Select></Field>}
+            <SplitPicker form={pForm} set={pp=>setPF(x=>({...x,...pp}))} memberA={memberA} memberB={memberB} amount={pForm.firstAmount}/>
             <Field label="Valor 1ª parcela (R$)"><CurrencyInput value={pForm.firstAmount} onChange={v=>setPF(p=>({...p,firstAmount:v}))}/></Field>
             <Field label="Demais parcelas (R$)"><CurrencyInput value={pForm.recurAmount} onChange={v=>setPF(p=>({...p,recurAmount:v}))}/></Field>
             <Field label="Mês da 1ª parcela">
@@ -1476,7 +1520,7 @@ function CartoesTab({ cards, txs, memberA, memberB, month, year, mTxs, mInst, in
                         <CatDot color={cat.color} size={14}/>
                         <div style={{ flex:1 }}>
                           <div style={{ fontSize:13, fontWeight:700 }}>{t.description}</div>
-                          <div style={{ fontSize:11, color:C.muted }}>{t.transaction_date} · {t.split_type==="half"?"50/50":`${t.split_member} paga`}</div>
+                          <div style={{ fontSize:11, color:C.muted }}>{t.transaction_date} · {splitText(t.split_type,t.split_member,t.split_pct,memberA,memberB)}</div>
                         </div>
                         <div style={{ fontWeight:800, fontSize:14 }}>{fmt(t.amount)}</div>
                         <button onClick={()=>askConfirm(`Excluir "${t.description}"?`, ()=>txs.remove(t.id))} style={{ background:"none", border:`1.5px solid ${C.dLight}`, borderRadius:8, width:28, height:28, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}>{UI.trash}</button>
@@ -1491,7 +1535,7 @@ function CartoesTab({ cards, txs, memberA, memberB, month, year, mTxs, mInst, in
                             {i.plan?.description}
                             <span style={{ fontSize:10, background:C.primary, color:"#fff", borderRadius:6, padding:"2px 6px", marginLeft:6 }}>{i.installment_number}/{i.total_installments}</span>
                           </div>
-                          <div style={{ fontSize:11, color:C.muted }}>Parcela · {i.plan?.split_type==="half"?"50/50":`${i.plan?.split_member} paga`}</div>
+                          <div style={{ fontSize:11, color:C.muted }}>Parcela · {splitText(i.plan?.split_type,i.plan?.split_member,i.plan?.split_pct,memberA,memberB)}</div>
                         </div>
                         <div style={{ fontWeight:800, fontSize:14, marginRight:4 }}>{fmt(i.amount)}</div>
                         <button onClick={()=>askConfirm(`Cancelar parcelamento "${i.plan?.description}"?`, ()=>instHook.cancelPlan(i.plan_id), "As parcelas futuras serão removidas.")} style={{ background:"none", border:`1.5px solid #a5b4fc`, borderRadius:8, width:28, height:28, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>{UI.trash}</button>
@@ -1914,7 +1958,7 @@ const AMORT_TYPES = {
 function DiviTab({ debtHook, memberA, memberB }) {
   const blank = {
     name:"", debt_type:"loan", creditor:"", member_name:memberA,
-    split_type:"half", original_amount:"", current_balance:"",
+    split_type:"half", split_member:"", split_pct:"", original_amount:"", current_balance:"",
     monthly_payment:"", total_installments:"", paid_installments:"0",
     start_date:today(), notes:"",
     // avançado
@@ -1971,6 +2015,7 @@ function DiviTab({ debtHook, memberA, memberB }) {
       creditor:          form.creditor,
       member_name:       form.member_name,
       split_type:        form.split_type,
+      ...(form.split_type==="percent" ? { split_member: form.split_member, split_pct: Number(form.split_pct)||0 } : {}),
       original_amount:   Number(form.original_amount),
       current_balance:   Number(form.current_balance),
       monthly_payment:   pmt,
@@ -2079,12 +2124,7 @@ function DiviTab({ debtHook, memberA, memberB }) {
                 <option value="both">Ambos</option>
               </Select>
             </Field>
-            <Field label="Divisão">
-              <Select value={form.split_type} onChange={e=>f("split_type")(e.target.value)}>
-                <option value="half">50/50</option>
-                <option value="specific">Só o responsável</option>
-              </Select>
-            </Field>
+            <SplitPicker form={form} set={pp=>setForm(x=>({...x,...pp}))} memberA={memberA} memberB={memberB} amount={form.monthly_payment} showWho={false} specificLabel="Só o responsável"/>
             <Field label="Valor original (R$)"><CurrencyInput value={form.original_amount} onChange={f("original_amount")}/></Field>
             <Field label="Saldo devedor atual (R$)"><CurrencyInput value={form.current_balance} onChange={f("current_balance")}/></Field>
 
@@ -2156,7 +2196,7 @@ function DiviTab({ debtHook, memberA, memberB }) {
                   <div style={{ flex:1 }}>
                     <div style={{ fontWeight:900, fontSize:15 }}>{d.name}</div>
                     <div style={{ fontSize:11, color:C.muted }}>
-                      {d.creditor&&<>{d.creditor} · </>}{dt.label} · {d.member_name==="both"?"Ambos":d.member_name}
+                      {d.creditor&&<>{d.creditor} · </>}{dt.label} · {d.split_type==="percent"?splitText("percent",d.split_member,d.split_pct,memberA,memberB):(d.member_name==="both"?"Ambos":d.member_name)}
                     </div>
                   </div>
                   <Badge color={d.amortization_type ? C.danger : C.muted}>

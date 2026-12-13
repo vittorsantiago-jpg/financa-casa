@@ -297,10 +297,11 @@ export function useCardInstallments(householdId) {
   };
 
   /** Cria um plano e insere todas as parcelas em batch */
-  const createPlan = async ({ card_id, description, category, split_type, split_member, total_installments, first_month, first_year, firstAmount, recurAmount }) => {
+  const createPlan = async ({ card_id, description, category, split_type, split_member, split_pct, total_installments, first_month, first_year, firstAmount, recurAmount }) => {
     const { data: plan, error: e1 } = await plansBase.insert({
       card_id, description, category, split_type,
-      split_member: split_type === "specific" ? split_member : null,
+      split_member: (split_type === "specific" || split_type === "percent") ? split_member : null,
+      ...(split_type === "percent" ? { split_pct: Number(split_pct) || 0 } : {}),
       total_installments,
     });
     if (e1 || !plan) return { error: e1 };
