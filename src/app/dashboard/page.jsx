@@ -1593,7 +1593,7 @@ function MetasTab({ goals, active, mExp, month, year }) {
 }
 
 // ─── BILL ITEM (helper para ContasTab) ───────────────────────────────────────
-function BillItem({ b, marking, setMarking, interest, setInterest, confirmMark, billPay, dayNow }) {
+function BillItem({ b, marking, setMarking, interest, setInterest, confirmMark, markErr, billPay, dayNow }) {
   const [confirmEl, askConfirm] = useConfirm();
   const STATUS_CFG = {
     pending:  { label:"Pendente",        color:"#d97706", bg:"#fffbeb" },
@@ -1643,6 +1643,7 @@ function BillItem({ b, marking, setMarking, interest, setInterest, confirmMark, 
       {isM&&(
         <div style={{ marginTop:10, background:"rgba(255,255,255,.7)", borderRadius:10, padding:"12px 14px" }}>
           {marking.mode==="paid_late"&&<Field label="Juros pagos (R$)" span={2}><CurrencyInput value={interest} onChange={setInterest} placeholder="0,00" style={{ marginBottom:10 }}/></Field>}
+          {markErr && <div style={{ color:"#991b1b", background:"#fef2f2", border:"1.5px solid #fca5a5", borderRadius:8, padding:"8px 10px", fontSize:12, fontWeight:600, marginBottom:10 }}>{markErr}</div>}
           <div style={{ display:"flex", gap:8 }}>
             <Btn onClick={confirmMark} style={{ flex:1, padding:"8px 0", fontSize:13 }}>{marking.mode==="paid"?"Confirmar pago":"Confirmar atraso"}</Btn>
             <Btn variant="ghost" onClick={()=>{setMarking(null);setInterest("");}} style={{ padding:"8px 14px", fontSize:13 }}>Cancelar</Btn>
@@ -1663,6 +1664,7 @@ function ContasTab({ billPay, bills, cards, txs, month, year, mTxs, mInst }) {
   const [newDueDay,  setNewDueDay]  = useState("");
   const [marking,    setMarking]    = useState(null);
   const [interest,   setInterest]   = useState("");
+  const [markErr,    setMarkErr]    = useState("");
   const [generated,  setGenerated]  = useState(false);
   const [showPagas,  setShowPagas]  = useState(false);
 
@@ -1703,8 +1705,12 @@ function ContasTab({ billPay, bills, cards, txs, month, year, mTxs, mInst }) {
 
   const confirmMark = async () => {
     if (!marking) return;
-    if (marking.mode==="paid") await billPay.markPaid(marking.id);
-    else await billPay.markPaidLate(marking.id, interest);
+    setMarkErr("");
+    const res = marking.mode==="paid"
+      ? await billPay.markPaid(marking.id)
+      : await billPay.markPaidLate(marking.id, interest);
+    // Antes o erro era ignorado e o painel fechava como se tivesse salvado
+    if (res?.error) { setMarkErr("Não foi possível salvar: " + (res.error.message || "erro desconhecido")); return; }
     setMarking(null); setInterest("");
   };
 
@@ -1726,7 +1732,8 @@ function ContasTab({ billPay, bills, cards, txs, month, year, mTxs, mInst }) {
     </div>
   );
 
-  const itemProps = { marking, setMarking, interest, setInterest, confirmMark, billPay, dayNow };
+  const openMarking = (v) => { setMarkErr(""); setMarking(v); };
+  const itemProps = { marking, setMarking: openMarking, interest, setInterest, confirmMark, markErr, billPay, dayNow };
 
   return (
     <div style={{ display:"flex", flexDirection:"column", gap:18 }}>
