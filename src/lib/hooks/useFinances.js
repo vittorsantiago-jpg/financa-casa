@@ -220,7 +220,19 @@ export function useBillPayments(householdId) {
     }
   };
 
-  return { ...base, forPeriod, markPaid, markPaidLate, markPending, autoGenerate };
+  /** Ao excluir uma conta fixa/cartão: remove os lançamentos PENDENTES dela em todos os meses.
+   *  Os já pagos ficam como histórico. */
+  const removePendingBySource = async (sourceId) => {
+    const supabase = createClient();
+    const { error: e } = await supabase.from("bill_payments").delete()
+      .eq("household_id", householdId)
+      .eq("source_id", sourceId)
+      .eq("status", "pending");
+    if (!e) await base.refetch();
+    return { error: e };
+  };
+
+  return { ...base, forPeriod, markPaid, markPaidLate, markPending, autoGenerate, removePendingBySource };
 }
 
 /**

@@ -1058,7 +1058,7 @@ function RendaTab({ memberA, memberB, income, month, year }) {
 }
 
 // ─── CONTAS FIXAS ─────────────────────────────────────────────────────────────
-function FixasTab({ bills, memberA, memberB, sh }) {
+function FixasTab({ bills, billPay, memberA, memberB, sh }) {
   const blank = { name:"", category:"moradia", amount:"", split_type:"half", split_member:"", due_day:"" };
   const [form, setForm] = useState(blank);
   const [editing, setEd] = useState(null);
@@ -1074,7 +1074,14 @@ function FixasTab({ bills, memberA, memberB, sh }) {
   };
 
   const toggle = id => { const b=bills.data.find(x=>x.id===id); bills.update(id,{active:!b.active}); };
-  const del    = (id, name) => askConfirm(`Excluir "${name}"?`, ()=>bills.remove(id), "Esta conta fixa será removida permanentemente.");
+  const del    = (id, name) => askConfirm(
+    `Excluir "${name}"?`,
+    async () => {
+      const { error } = await bills.remove(id);
+      if (!error) await billPay?.removePendingBySource(id);
+    },
+    "Esta conta fixa será removida permanentemente. As contas pendentes dela saem de Contas a Pagar; meses já pagos continuam no histórico."
+  );
   const edit   = b => { setForm({name:b.name,category:b.category,amount:String(b.amount),split_type:b.split_type,split_member:b.split_member||"",due_day:String(b.due_day||"")}); setEd(b.id); };
 
   let tCasa=0, tA=0, tB=0;
@@ -1493,6 +1500,7 @@ function MetasTab({ goals, active, mExp, month, year }) {
   const [form, setForm]   = useState(blank);
   const [depId, setDepId] = useState(null);
   const [dep,   setDep]   = useState("");
+  const [saveErr, setSaveErr] = useState("");
   const [confirmEl, askConfirm] = useConfirm();
 
   const fixedT = active.reduce((a,b)=>a+Number(b.amount),0);
@@ -1501,7 +1509,15 @@ function MetasTab({ goals, active, mExp, month, year }) {
 
   const add = async () => {
     if(!form.name||!form.target_amount) return;
-    await goals.insert({...form,target_amount:Number(form.target_amount),current_amount:Number(form.current_amount)||0});
+    const { error } = await goals.insert({
+      name: form.name,
+      icon: form.icon || "💰",
+      target_amount: Number(form.target_amount),
+      current_amount: Number(form.current_amount) || 0,
+      deadline: form.deadline || null,   // prazo vazio = NULL (o banco recusa "" em coluna de data)
+    });
+    if (error) { setSaveErr("Não foi possível criar a meta: " + (error.message || "erro desconhecido")); return; }
+    setSaveErr("");
     setForm(blank);
   };
 
@@ -1536,6 +1552,7 @@ function MetasTab({ goals, active, mExp, month, year }) {
           <Field label="Já guardaram (R$)"><CurrencyInput value={form.current_amount} onChange={v=>setForm(p=>({...p,current_amount:v}))}/></Field>
           <Field label="Prazo (opcional)" span={2}><Input type="date" value={form.deadline} onChange={e=>setForm(p=>({...p,deadline:e.target.value}))}/></Field>
         </div>
+        {saveErr && <div style={{ color:"#991b1b", background:"#fef2f2", border:"1.5px solid #fca5a5", borderRadius:10, padding:"10px 12px", fontSize:13, fontWeight:600, marginBottom:12 }}>{saveErr}</div>}
         <Btn onClick={add} style={{ width:"100%" }}>Criar Meta</Btn>
       </Card>
 
