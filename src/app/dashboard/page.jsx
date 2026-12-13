@@ -1068,7 +1068,11 @@ function FixasTab({ bills, billPay, memberA, memberB, sh }) {
   const save = async () => {
     if (!form.name||!form.amount) return;
     const row = { ...form, amount:Number(form.amount), due_day:form.due_day?Number(form.due_day):null };
-    if (editing) { await bills.update(editing, row); setEd(null); }
+    if (editing) {
+      const { error } = await bills.update(editing, row);
+      if (!error) await billPay?.syncPendingBySource(editing, { name: row.name, amount: row.amount, due_day: row.due_day });
+      setEd(null);
+    }
     else await bills.insert(row);
     setForm(blank);
   };

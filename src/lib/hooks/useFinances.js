@@ -232,7 +232,22 @@ export function useBillPayments(householdId) {
     return { error: e };
   };
 
-  return { ...base, forPeriod, markPaid, markPaidLate, markPending, autoGenerate, removePendingBySource };
+  /** Atualiza nome/valor/vencimento das pendências (mês atual e futuros) de uma conta fixa */
+  const syncPendingBySource = async (sourceId, fields) => {
+    const supabase = createClient();
+    const now = new Date();
+    const ref = now.getFullYear() * 12 + now.getMonth();
+    const ids = base.data
+      .filter(b => b.source_id === sourceId && b.status === "pending" && (b.year * 12 + b.month) >= ref)
+      .map(b => b.id);
+    if (!ids.length) return { error: null };
+    const { error: e } = await supabase.from("bill_payments").update(fields)
+      .eq("household_id", householdId).in("id", ids).eq("status", "pending");
+    if (!e) await base.refetch();
+    return { error: e };
+  };
+
+  return { ...base, forPeriod, markPaid, markPaidLate, markPending, autoGenerate, removePendingBySource, syncPendingBySource };
 }
 
 /**
