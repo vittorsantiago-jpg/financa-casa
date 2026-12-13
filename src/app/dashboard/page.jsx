@@ -55,6 +55,7 @@ const C = {
   wSoft:"var(--c-wsoft)", wBorder:"var(--c-wborder)", wText:"var(--c-wtext)",
   dSoft:"var(--c-dsoft)", dBorder:"var(--c-dborder)", dText:"var(--c-dtext)",
   iLight:"var(--c-ilight)", iText:"var(--c-itext)", pBorder:"var(--c-pborder)", pText:"var(--c-ptext)",
+  hero1:"var(--c-hero1)", hero2:"var(--c-hero2)",
   input:"var(--c-input)", panel:"var(--c-panel)", onPrimary:"var(--c-onprimary)", grad2:"var(--c-grad2)",
 };
 
@@ -123,7 +124,8 @@ function CatDot({ color, size=14 }) {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const r     = (v=0)  => Math.round((Number(v)||0) * 100) / 100;
-const fmt   = (v=0)  => r(v).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+let HIDE_VALUES = false; // "ocultar valores": o Dashboard liga/desliga e todo fmt() passa a mostrar R$ ••••
+const fmt   = (v=0)  => HIDE_VALUES ? "R$ ••••" : r(v).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const uid   = ()     => Math.random().toString(36).slice(2,9);
 const today = ()     => new Date().toISOString().slice(0,10);
 
@@ -403,6 +405,10 @@ export default function Dashboard() {
   const [userId,      setUserId]      = useState(null);
   const [tab,         setTab]         = useState("dashboard");
   const [drawerOpen,  setDrawerOpen]  = useState(false);
+  const [hideValues,  setHide]        = useState(false);
+  HIDE_VALUES = hideValues;
+  useEffect(() => { try { setHide(localStorage.getItem("fc_hide")==="1"); } catch(_) {} }, []);
+  const toggleHide = () => setHide(h => { const n = !h; try { localStorage.setItem("fc_hide", n?"1":"0"); } catch(_) {} return n; });
   const [showTour,    setShowTour]    = useState(false);
   const [tourSeen,    setTourSeen]    = useState(null); // null = ainda não sabemos (conta)
   const now = new Date();
@@ -555,13 +561,14 @@ export default function Dashboard() {
     fixA, fixB, varA, varB, cardA, cardB,
     totA, totB, pctA, pctB, ticket, catData,
     mb, monthBreakdown,
+    hide:hideValues, toggleHide,
     setTab,
     mode: household?.mode || "split",
   };
 
   return (
     <AppLock>
-    <div style={{ fontFamily:"'Inter',system-ui,sans-serif", background:C.bg, minHeight:"100vh", color:C.text,  }}>
+    <div style={{ fontFamily:"var(--font-inter),'Inter',system-ui,sans-serif", fontVariantNumeric:"tabular-nums", background:C.bg, minHeight:"100vh", color:C.text }}>
 
       {/* ── SIDE DRAWER ── */}
       <NavDrawer
@@ -702,7 +709,7 @@ function NavDrawer({ open, onClose, tab, setTab, tabs, household, memberA, membe
 }
 
 // ─── DASHBOARD ────────────────────────────────────────────────────────────────
-function DashTab({ memberA, memberB, salA, salB, fixA, fixB, varA, varB, cardA, cardB, totA, totB, pctA, pctB, ticket, catData, active, goals, mExp, mTxs, setTab, mode, billPay, month, year, income, exps, txs, mb, monthBreakdown }) {
+function DashTab({ memberA, memberB, salA, salB, fixA, fixB, varA, varB, cardA, cardB, totA, totB, pctA, pctB, ticket, catData, active, goals, mExp, mTxs, setTab, mode, billPay, month, year, income, exps, txs, mb, monthBreakdown, hide, toggleHide }) {
   const totalIncome  = salA + salB;
   // houseTotal centralizado: usa totA+totB do estado compartilhado
   // que já inclui fixas + variáveis + cartões + parcelas (mInst)
@@ -770,12 +777,36 @@ function DashTab({ memberA, memberB, salA, salB, fixA, fixB, varA, varB, cardA, 
         </div>
       )}
 
+      {/* Card de saldo em destaque */}
+      <div style={{ background:`linear-gradient(135deg, ${C.hero1}, ${C.hero2})`, borderRadius:22, padding:"20px 20px 16px", color:"#fff", boxShadow:"0 10px 30px rgba(79,70,229,.22)", border:"1px solid rgba(255,255,255,.12)" }}>
+        <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", gap:10 }}>
+          <div style={{ fontSize:12, fontWeight:700, opacity:.8, letterSpacing:".06em", textTransform:"uppercase" }}>Saldo de {MONTHS_FULL[month]} {year}</div>
+          <button onClick={toggleHide} aria-label={hide?"Mostrar valores":"Ocultar valores"} style={{ background:"rgba(255,255,255,.16)", border:"none", borderRadius:12, width:44, height:44, color:"#fff", cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0 }}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              {hide
+                ? <><path d="M17.94 17.94A10.07 10.07 0 0112 20c-7 0-11-8-11-8a18.45 18.45 0 015.06-5.94M9.9 4.24A9.12 9.12 0 0112 4c7 0 11 8 11 8a18.5 18.5 0 01-2.16 3.19m-6.72-1.07a3 3 0 11-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></>
+                : <><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></>}
+            </svg>
+          </button>
+        </div>
+        <div onClick={()=>setTab("metas")} style={{ fontSize:36, fontWeight:800, letterSpacing:"-.02em", margin:"4px 0 8px", cursor:"pointer" }}>{fmt(saldo)}</div>
+        <span style={{ display:"inline-block", fontSize:12, fontWeight:700, padding:"4px 10px", borderRadius:999, background:saldo>=0?"rgba(52,211,153,.24)":"rgba(248,113,113,.30)" }}>{saldo>=0?"Livre para poupança":"Gastos acima da renda"}</span>
+        <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:10, marginTop:16 }}>
+          <div onClick={()=>setTab("renda")} style={{ background:"rgba(255,255,255,.12)", borderRadius:14, padding:"10px 12px", cursor:"pointer" }}>
+            <div style={{ fontSize:11, fontWeight:700, opacity:.75, textTransform:"uppercase", letterSpacing:".05em" }}>Renda</div>
+            <div style={{ fontSize:17, fontWeight:800, marginTop:2 }}>{fmt(totalIncome)}</div>
+          </div>
+          <div onClick={()=>setTab("contas")} style={{ background:"rgba(255,255,255,.12)", borderRadius:14, padding:"10px 12px", cursor:"pointer" }}>
+            <div style={{ fontSize:11, fontWeight:700, opacity:.75, textTransform:"uppercase", letterSpacing:".05em" }}>Gastos</div>
+            <div style={{ fontSize:17, fontWeight:800, marginTop:2 }}>{fmt(houseTotal)}</div>
+          </div>
+        </div>
+        <div style={{ fontSize:11, opacity:.7, marginTop:10 }}>Contas {fmt(mb.fixed+mb.cardD+mb.debts)} + variáveis {fmt(mb.varD)}</div>
+      </div>
+
       {/* Cards de resumo — clicáveis */}
-      <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(160px,1fr))", gap:12 }}>
+      <div style={{ display:ticket>0?"grid":"none", gridTemplateColumns:"repeat(auto-fit,minmax(160px,1fr))", gap:12 }}>
         {[
-          { icon:UI.income, title:"Renda Total",  value:fmt(totalIncome), sub:`${memberA} + ${memberB}`,      c:C.primary, toTab:"renda"  },
-          { icon:UI.home,   title:"Gastos Casa",  value:fmt(houseTotal),  sub:`Contas ${fmt(mb.fixed+mb.cardD+mb.debts)} + variáveis ${fmt(mb.varD)}`,  c:C.danger,  toTab:"contas" },
-          { icon:UI.check,  title:"Saldo do Mês", value:fmt(saldo),       sub:saldo>=0?"Livre p/ poupança":"Atenção!", c:saldo>=0?C.success:C.danger, toTab:"metas" },
           ...(ticket>0?[{ icon:UI.ticket, title:"Via Ticket", value:fmt(ticket), sub:"Não conta no saldo", c:C.muted, toTab:null }]:[]),
         ].map(({icon,title,value,sub,c,toTab})=>(
           <div key={title} onClick={toTab?()=>setTab(toTab):undefined}
@@ -909,7 +940,7 @@ function DashTab({ memberA, memberB, salA, salB, fixA, fixB, varA, varB, cardA, 
                 margin={{ top:5, right:10, left:0, bottom:5 }}
               >
                 <XAxis dataKey="name" tick={{fontSize:13, fill:C.sub}}/>
-                <YAxis tickFormatter={v=>v>=1000?`${(v/1000).toFixed(0)}k`:v} tick={{fontSize:11, fill:C.sub}} width={36}/>
+                <YAxis tickFormatter={v=>HIDE_VALUES?"":(v>=1000?`${(v/1000).toFixed(0)}k`:v)} tick={{fontSize:11, fill:C.sub}} width={36}/>
                 <Tooltip
                   formatter={v=>fmt(v)}
                   allowEscapeViewBox={{ x:false, y:true }}
@@ -953,7 +984,7 @@ function DashTab({ memberA, memberB, salA, salB, fixA, fixB, varA, varB, cardA, 
           <ResponsiveContainer width="100%" height={200}>
             <BarChart data={flowData} margin={{ top:4, right:4, left:0, bottom:4 }} barCategoryGap="28%">
               <XAxis dataKey="name" tick={{ fontSize:11, fill:C.sub }} />
-              <YAxis tickFormatter={v => v >= 1000 ? `${(v/1000).toFixed(0)}k` : v} tick={{ fontSize:10, fill:C.sub }} width={32} />
+              <YAxis tickFormatter={v => HIDE_VALUES ? "" : (v >= 1000 ? `${(v/1000).toFixed(0)}k` : v)} tick={{ fontSize:10, fill:C.sub }} width={32} />
               <Tooltip
                 formatter={(v, name) => [fmt(v), name]}
                 allowEscapeViewBox={{ x:false, y:true }}
