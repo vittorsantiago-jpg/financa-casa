@@ -623,9 +623,11 @@ function DashTab({ memberA, memberB, salA, salB, fixA, fixB, varA, varB, cardA, 
   // Contas vencendo em até 2 dias
   const today     = new Date();
   const dayNow    = today.getDate();
-  const urgentBills = (billPay?.forPeriod(month, year) || [])
-    .filter(b => b.status === "pending" && b.due_day && b.due_day >= dayNow && b.due_day <= dayNow + 2 && b.amount > 0);
-  const urgentTotal = urgentBills.reduce((s,b) => s + Number(b.amount||0), 0);
+  const pendingBills = (billPay?.forPeriod(month, year) || [])
+    .filter(b => b.status === "pending" && b.due_day && b.amount > 0);
+  // Mesma regra da aba Contas a Pagar: vencida = dia de vencimento já passou
+  const overdueBills = pendingBills.filter(b => b.due_day < dayNow);
+  const urgentBills  = pendingBills.filter(b => b.due_day >= dayNow && b.due_day <= dayNow + 2);
 
   return (
     <div style={{ display:"flex", flexDirection:"column", gap:18 }}>
@@ -635,20 +637,27 @@ function DashTab({ memberA, memberB, salA, salB, fixA, fixB, varA, varB, cardA, 
         </div>
       )}
 
-      {/* Alerta de vencimento urgente */}
-      {urgentBills.length > 0 && (
-        <div onClick={()=>setTab("contas")} style={{ background:"rgba(217,119,6,.12)", border:"1.5px solid rgba(217,119,6,.5)", borderRadius:14, padding:"12px 16px", cursor:"pointer", WebkitTapHighlightColor:"transparent" }}>
-          <div style={{ fontWeight:800, fontSize:13, color:"#fbbf24", marginBottom:8 }}>Vence nos próximos 2 dias</div>
-          {urgentBills.slice(0,3).map((b,i)=>(
-            <div key={i} style={{ display:"flex", justifyContent:"space-between", fontSize:12, color:"rgba(251,191,36,.8)", padding:"3px 0" }}>
-              <span>{b.name}</span><span style={{ fontWeight:700 }}>{fmt(b.amount)}</span>
+      {/* Alertas de vencimento: vencidas primeiro (vermelho), depois próximos 2 dias (âmbar) */}
+      {(overdueBills.length > 0 || urgentBills.length > 0) && (
+        <div onClick={()=>setTab("contas")} style={{ display:"flex", flexDirection:"column", gap:10, cursor:"pointer", WebkitTapHighlightColor:"transparent" }}>
+          {[
+            { list:overdueBills, title:"Contas vencidas",           totalLabel:"Total vencido", bg:"#fef2f2", bd:"#fca5a5", tx:"#991b1b" },
+            { list:urgentBills,  title:"Vence nos próximos 2 dias", totalLabel:"Total a vencer", bg:"#fffbeb", bd:"#fcd34d", tx:"#92400e" },
+          ].filter(g => g.list.length > 0).map(g => (
+            <div key={g.title} style={{ background:g.bg, border:`1.5px solid ${g.bd}`, borderRadius:14, padding:"12px 16px" }}>
+              <div style={{ fontWeight:800, fontSize:13, color:g.tx, marginBottom:8 }}>{g.title}</div>
+              {g.list.slice(0,3).map((b,i)=>(
+                <div key={i} style={{ display:"flex", justifyContent:"space-between", fontSize:13, color:g.tx, padding:"3px 0" }}>
+                  <span>{b.name}</span><span style={{ fontWeight:700 }}>{fmt(b.amount)}</span>
+                </div>
+              ))}
+              {g.list.length > 3 && <div style={{ fontSize:12, color:g.tx, marginTop:4 }}>+{g.list.length-3} mais · Ver todas →</div>}
+              <div style={{ marginTop:8, paddingTop:8, borderTop:`1px solid ${g.bd}`, display:"flex", justifyContent:"space-between" }}>
+                <span style={{ fontSize:12, color:g.tx, fontWeight:700 }}>{g.totalLabel}</span>
+                <span style={{ fontSize:14, fontWeight:900, color:g.tx }}>{fmt(g.list.reduce((t,b)=>t+Number(b.amount||0),0))}</span>
+              </div>
             </div>
           ))}
-          {urgentBills.length > 3 && <div style={{ fontSize:11, color:"rgba(251,191,36,.6)", marginTop:4 }}>+{urgentBills.length-3} mais · Ver todas →</div>}
-          <div style={{ marginTop:8, paddingTop:8, borderTop:"1px solid rgba(217,119,6,.3)", display:"flex", justifyContent:"space-between" }}>
-            <span style={{ fontSize:11, color:"#fbbf24", fontWeight:700 }}>Total a vencer</span>
-            <span style={{ fontSize:14, fontWeight:900, color:"#fbbf24" }}>{fmt(urgentTotal)}</span>
-          </div>
         </div>
       )}
 
@@ -1017,7 +1026,7 @@ function MemberIncomeSection({ member, income, month, year }) {
                     {isCLT&&!recv&&(
                       <Btn onClick={()=>{ setMarking(s.id); setMarkAmt(String(s.expected_amount||"")); }} style={{ fontSize:11, padding:"5px 10px" }}>✓ Confirmar</Btn>
                     )}
-                    <button onClick={()=>askConfirm(`Excluir receita "${s.name||s.income_type}"?`, ()=>income.remove(s.id))} style={{ background:"none", border:`1.5px solid ${C.dLight}`, borderRadius:8, width:28, height:28, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}>{UI.trash}</button>
+                    <button onClick={()=>askConfirm(`Excluir receita "${s.source_name||SRC_ICON[s.source_type]||"sem nome"}"?`, ()=>income.remove(s.id))} style={{ background:"none", border:`1.5px solid ${C.dLight}`, borderRadius:8, width:28, height:28, cursor:"pointer", display:"flex", alignItems:"center", justifyContent:"center" }}>{UI.trash}</button>
                   </div>
                 </div>
                 {isM&&(
